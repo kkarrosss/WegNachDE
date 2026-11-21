@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Учебный прототип WegNachDE для планирования поступления и переезда в Германию."
+    />
+    <title>WegNachDE — учебный прототип</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#start" aria-label="WegNachDE — к началу">
+        <span class="brand-mark" aria-hidden="true">W</span>
+        <span><strong>WegNachDE</strong><small>Путь начинается с плана</small></span>
+      </a>
+      <div class="role-control">
+        <label for="roleSelect">Демо-роль</label>
+        <select id="roleSelect">
+          <option value="guest">Гость</option>
+          <option value="basic">Кандидат Basic</option>
+          <option value="premium" selected>Кандидат Premium</option>
+          <option value="admin">Администратор</option>
+        </select>
+      </div>
+    </header>
+
+    <main id="start" class="page">
+      <aside class="notice" role="note">
+        <strong>Учебная демонстрация, не сервис для подачи документов.</strong>
+        Сервер, подключённый AI, OCR, актуальные требования, облачная синхронизация и платежи не реализованы.
+        Не вводите паспортные, финансовые или другие чувствительные данные.
+      </aside>
+
+      <section class="hero card">
+        <div class="hero-copy">
+          <span class="eyebrow">Поступление · Ausbildung · работа</span>
+          <h1>Ваш следующий шаг в Германии — понятный план</h1>
+          <p>Демо-путь от анкеты до списка задач, документов и подготовки к интервью.</p>
+          <a class="button primary-btn" href="#profile">Составить профиль</a>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <span class="art-circle"></span>
+          <span class="art-card art-card-top">Schritt 01 <b>✓</b></span>
+          <span class="art-card art-card-bottom">Dein Weg <b>→</b></span>
+        </div>
+      </section>
+
+      <div class="dashboard-grid">
+        <section id="profile" class="card" aria-labelledby="profileHeading">
+          <div class="section-heading">
+            <div><span class="eyebrow">Старт</span><h2 id="profileHeading">Профиль кандидата</h2></div>
+            <span class="step-number">01</span>
+          </div>
+          <p class="section-note">Анкета из 10 демо-вопросов. Ответы профиля хранятся в localStorage этого браузера.</p>
+          <form id="profileForm">
+            <div class="form-grid">
+              <label for="goalSelect"><span>1. Цель</span>
+                <select id="goalSelect">
+                  <option value="studium">Учёба в вузе (Studium)</option>
+                  <option value="ausbildung">Профессиональное обучение (Ausbildung)</option>
+                  <option value="work">Работа / релокация</option>
+                </select>
+              </label>
+              <label for="languageSelect"><span>2. Немецкий</span>
+                <select id="languageSelect">
+                  <option value="unknown">Пока не знаю</option><option>A1</option><option>A2</option>
+                  <option>B1</option><option>B2</option><option>C1</option>
+                </select>
+              </label>
+              <label for="educationSelect"><span>3. Образование</span>
+                <select id="educationSelect">
+                  <option value="inProgress">Получаю сейчас</option><option value="yes">Документ есть</option>
+                  <option value="no">Пока нет</option>
+                </select>
+              </label>
+              <label for="experienceSelect"><span>4. Опыт работы</span>
+                <select id="experienceSelect"><option value="no">Пока нет</option><option value="yes">Есть</option></select>
+              </label>
+              <label for="fieldInput"><span>5. Направление / профессия</span>
+                <input id="fieldInput" type="text" maxlength="100" placeholder="Например, дизайн или инженерия" />
+              </label>
+              <label for="budgetInput"><span>6. Примерный доступный бюджет (€)</span>
+                <input id="budgetInput" type="number" min="0" step="100" inputmode="decimal" placeholder="Необязательно" />
+              </label>
+              <label for="stateSelect"><span>7. Желаемая федеральная земля</span>
+                <select id="stateSelect">
+                  <option value="">Пока не выбрана</option><option>Берлин</option><option>Бавария</option>
+                  <option>Гамбург</option><option>Гессен</option><option>Северный Рейн — Вестфалия</option>
+                  <option>Другая / пока не знаю</option>
+                </select>
+              </label>
+              <label for="startSelect"><span>8. Планируемый старт</span>
+                <select id="startSelect">
+                  <option value="unknown">Пока не решил(а)</option><option value="soon">В ближайшие 6 месяцев</option>
+                  <option value="year">В течение года</option><option value="later">Позже чем через год</option>
+                </select>
+              </label>
+              <label for="passportSelect"><span>9. Загранпаспорт</span>
+                <select id="passportSelect"><option value="unknown">Не уверен(а)</option><option value="yes">Действующий есть</option><option value="no">Нет</option></select>
+              </label>
+              <label for="applicationSelect"><span>10. Этап подготовки</span>
+                <select id="applicationSelect">
+                  <option value="research">Изучаю варианты</option><option value="documents">Собираю документы</option>
+                  <option value="applied">Уже подал(а) заявку</option>
+                </select>
+              </label>
+            </div>
+            <div class="button-row">
+              <button id="saveProfileBtn" class="button secondary-btn" type="button">Сохранить ответы</button>
+              <button id="generatePlanBtn" class="button primary-btn" type="button">Обновить Roadmap</button>
+            </div>
+            <p id="profileStatus" class="status-message" role="status" aria-live="polite"></p>
+          </form>
+        </section>
+
+        <section class="card" aria-labelledby="roadmapHeading">
+          <div class="section-heading">
+            <div><span class="eyebrow">Персональный маршрут</span><h2 id="roadmapHeading">Мой Roadmap</h2></div>
+            <span class="step-number">02</span>
+          </div>
+          <p class="section-note">Примерные последовательности без юридически значимых сроков. Проверяйте условия у конкретной организации и официальных ведомств.</p>
+          <div class="progress-track" aria-hidden="true"><span id="progressBar"></span></div>
+          <div class="roadmap-meta"><span id="roadmapSummary">0 из 0 выполнено</span><span id="goalBadge" class="chip">Studium</span></div>
+          <div id="roadmapList" class="roadmap-list"></div>
+        </section>
+
+        <section class="card" aria-labelledby="documentsHeading">
+          <div class="section-heading">
+            <div><span class="eyebrow">Локальная демонстрация</span><h2 id="documentsHeading">Документы</h2></div>
+            <span class="step-number">03</span>
+          </div>
+          <p class="section-note">Выберите файлы, чтобы показать их названия в текущей странице. Файлы не читаются и не загружаются; список исчезнет при перезагрузке.</p>
+          <label class="upload-area" for="documentInput">
+            <span class="upload-icon" aria-hidden="true">＋</span>
+            <strong>Выбрать файл(ы)</strong>
+            <span>PDF, изображения и другие форматы — только демонстрация выбора</span>
+            <input id="documentInput" type="file" multiple />
+          </label>
+          <ul id="documentList" class="document-list" aria-live="polite"></ul>
+          <button id="ocrDemoBtn" class="button secondary-btn" type="button">Показать пример OCR</button>
+          <p id="ocrStatus" class="result-box" role="status" aria-live="polite">OCR не подключён: пример ниже не анализирует выбранный файл.</p>
+        </section>
+
+        <section class="card" aria-labelledby="cvHeading">
+          <div class="section-heading">
+            <div><span class="eyebrow">Шаблон</span><h2 id="cvHeading">Lebenslauf и Anschreiben</h2></div>
+            <span class="step-number">04</span>
+          </div>
+          <p class="section-note">Текст собирается только из введённых вами данных. Это не AI-генерация и не проверка соответствия немецким стандартам.</p>
+          <label for="nameInput"><span>Имя для черновика</span><input id="nameInput" type="text" autocomplete="name" maxlength="100" placeholder="Имя и фамилия" /></label>
+          <label for="experienceInput"><span>Опыт, образование и навыки</span><textarea id="experienceInput" rows="4" maxlength="3000" placeholder="Только подтверждённые сведения"></textarea></label>
+          <label for="letterInput"><span>Почему вас интересует эта позиция</span><textarea id="letterInput" rows="3" maxlength="1500" placeholder="Тезисы для черновика Anschreiben"></textarea></label>
+          <div class="button-row">
+            <button id="generateCvBtn" class="button primary-btn" type="button">Собрать черновики</button>
+            <button id="downloadCvBtn" class="button secondary-btn" type="button" disabled>Скачать .txt</button>
+          </div>
+          <div class="export-row"><button id="pdfExportBtn" class="text-btn" type="button">PDF: нужен backend</button><button id="docxExportBtn" class="text-btn" type="button">DOCX: нужен backend</button></div>
+          <pre id="cvResult" class="result-box" aria-live="polite">Черновик появится здесь после заполнения формы.</pre>
+          <p id="cvStatus" class="status-message" role="status" aria-live="polite"></p>
+        </section>
+
+        <section class="card" aria-labelledby="interviewHeading">
+          <div class="section-heading">
+            <div><span class="eyebrow">Практика</span><h2 id="interviewHeading">Интервью</h2></div>
+            <span class="step-number">05</span>
+          </div>
+          <p class="section-note">Текстовые демо-сценарии для Studium, Ausbildung и работы. Голос, AI, оценка грамматики и HR-обратная связь не подключены.</p>
+          <label for="interviewScenario"><span>Сценарий</span>
+            <select id="interviewScenario"><option value="studium">Поступление в вуз</option><option value="ausbildung">Собеседование Ausbildung</option><option value="work">Интервью с работодателем</option></select>
+          </label>
+          <div id="questionBox" class="question-box" aria-live="polite"></div>
+          <label for="answerInput"><span>Ваш ответ на немецком</span><textarea id="answerInput" rows="4" maxlength="3000" placeholder="Текст остаётся только на этой странице"></textarea></label>
+          <div class="button-row">
+            <button id="nextQuestionBtn" class="button secondary-btn" type="button">Следующий вопрос</button>
+            <button id="submitAnswerBtn" class="button primary-btn" type="button">Получить демо-отклик</button>
+          </div>
+          <p id="feedbackBox" class="result-box" role="status" aria-live="polite"></p>
+        </section>
+
+        <section class="card" aria-labelledby="catalogHeading">
+          <div class="section-heading">
+            <div><span class="eyebrow">Примеры без актуальных требований</span><h2 id="catalogHeading">Каталог направлений</h2></div>
+            <span class="step-number">06</span>
+          </div>
+          <p class="section-note">Демо-записи не соответствуют конкретным учреждениям, вакансиям или действующим условиям поступления.</p>
+          <div class="filter-row">
+            <label for="catalogGoal"><span>Тип</span><select id="catalogGoal"><option value="all">Все направления</option><option value="studium">Studium</option><option value="ausbildung">Ausbildung</option><option value="work">Работа</option></select></label>
+            <label for="catalogRegion"><span>Регион</span><select id="catalogRegion"><option value="all">Любой</option><option>Берлин</option><option>Бавария</option><option>Гамбург</option></select></label>
+          </div>
+          <div id="catalogList" class="catalog-list" aria-live="polite"></div>
+        </section>
+
+        <section class="card" aria-labelledby="calculatorHeading">
+          <div class="section-heading">
+            <div><span class="eyebrow">Сценарий пользователя</span><h2 id="calculatorHeading">Расходы и доход</h2></div>
+            <span class="step-number">07</span>
+          </div>
+          <p class="section-note">Простая арифметика ваших вводных. Это не немецкий Brutto-Netto калькулятор: налоговые ставки и взносы не заложены.</p>
+          <div class="form-grid compact-grid">
+            <label for="grossInput"><span>Условный доход до вычетов (€ / мес.)</span><input id="grossInput" type="number" min="0" step="50" inputmode="decimal" placeholder="Введите сценарий" /></label>
+            <label for="deductionInput"><span>Условные вычеты, заданные вами (%)</span><input id="deductionInput" type="number" min="0" max="100" step="0.1" inputmode="decimal" placeholder="Не налоговая ставка" /></label>
+            <label for="rentInput"><span>Жильё (€ / мес.)</span><input id="rentInput" type="number" min="0" step="10" inputmode="decimal" placeholder="Введите сумму" /></label>
+            <label for="foodInput"><span>Питание (€ / мес.)</span><input id="foodInput" type="number" min="0" step="10" inputmode="decimal" placeholder="Введите сумму" /></label>
+            <label for="transportInput"><span>Транспорт (€ / мес.)</span><input id="transportInput" type="number" min="0" step="10" inputmode="decimal" placeholder="Введите сумму" /></label>
+            <label for="otherInput"><span>Другие расходы (€ / мес.)</span><input id="otherInput" type="number" min="0" step="10" inputmode="decimal" placeholder="Введите сумму" /></label>
+          </div>
+          <button id="calculateBtn" class="button primary-btn" type="button">Посчитать сценарий</button>
+          <p id="calculatorResult" class="result-box" role="status" aria-live="polite">Расчёт появится после заполнения полей. Страховка и прочие статьи можно включить в другие расходы.</p>
+        </section>
+
+        <section class="card" aria-labelledby="knowledgeHeading">
+          <div class="section-heading">
+            <div><span class="eyebrow">Справочная навигация</span><h2 id="knowledgeHeading">База знаний</h2></div>
+            <span class="step-number">08</span>
+          </div>
+          <p class="section-note">Общие темы для проверки. Здесь нет юридической консультации, утверждений об актуальных суммах или дедлайнах.</p>
+          <div id="knowledgeList" class="knowledge-list"></div>
+        </section>
+
+        <section class="card" aria-labelledby="planHeading">
+          <div class="section-heading">
+            <div><span class="eyebrow">Демо Freemium</span><h2 id="planHeading">Basic и Premium</h2></div>
+            <span class="step-number">09</span>
+          </div>
+          <p class="section-note">Переключите роль в шапке, чтобы увидеть условные ограничения интерфейса. Реальных тарифов, цен, платежей и серверной авторизации нет.</p>
+          <div class="plan-grid">
+            <article class="plan-option"><span class="chip">Basic</span><strong>Базовые инструменты</strong><p>Профиль, Roadmap, справочник и демо-каталог.</p></article>
+            <article class="plan-option premium-plan"><span class="chip">Premium · демо</span><strong>Расширенные сценарии</strong><p>Шаблоны CV/Anschreiben и текстовая практика интервью.</p></article>
+          </div>
+          <p id="roleStatus" class="result-box" role="status" aria-live="polite"></p>
+        </section>
+
+        <section id="adminPanel" class="card admin-card" aria-labelledby="adminHeading" hidden>
+          <div class="section-heading">
+            <div><span class="eyebrow">Только визуальная демонстрация</span><h2 id="adminHeading">Панель администратора</h2></div>
+            <span class="step-number">10</span>
+          </div>
+          <p class="section-note">Макет панели с вымышленными демо-значениями. Нет пользователей, backend, управления правами или реальных метрик.</p>
+          <div class="admin-metrics">
+            <div><strong>12</strong><span>демо-профилей</span></div><div><strong>4</strong><span>записи каталога</span></div><div><strong>0</strong><span>серверных интеграций</span></div>
+          </div>
+          <p class="result-box">Администратор может просматривать интерфейс макета. Доступ к данным и реальные административные действия не реализованы.</p>
+        </section>
+      </div>
+      <footer class="footer">WegNachDE · Учебный прототип · Проверяйте официальные источники самостоятельно.</footer>
+    </main>
+    <script src="script.js"></script>
+  </body>
+</html>
