@@ -1,407 +1,970 @@
-const profileStorageKey = 'wegnachde.profile';
-const roadmapStorageKey = 'wegnachde.roadmap';
+(() => {
+  "use strict";
 
-const profileFields = [
-  'goalSelect',
-  'languageSelect',
-  'educationSelect',
-  'experienceSelect',
-  'fieldInput',
-  'budgetInput',
-  'stateSelect',
-  'startSelect',
-  'passportSelect',
-  'applicationSelect'
-];
+  const PROFILE_KEY = "wegnachde.profile";
+  const ROADMAP_KEY = "wegnachde.roadmap";
+  const LEGACY_PROFILE_KEY = "wegnachde-profile";
+  const LEGACY_ROADMAP_KEY = "wegnachde-roadmap";
 
-const goals = {
-  studium: {
-    label: 'Studium',
-    tasks: [
-      ['Сформулировать направление и подобрать программы', 'Исследование'],
-      ['Проверить требования и признание образования у выбранной программы', 'До подачи'],
-      ['Составить список документов и уточнить необходимость переводов', 'Подготовка'],
-      ['Сверить актуальный способ и срок подачи на сайте выбранного вуза', 'Перед подачей'],
-      ['Подготовить черновик мотивационного письма и CV', 'Перед отправкой'],
-      ['После ответа отдельно проверить вопросы проживания и разрешения на пребывание', 'После ответа']
-    ]
-  },
-  ausbildung: {
-    label: 'Ausbildung',
-    tasks: [
-      ['Выбрать профессию и уточнить требования работодателей', 'Исследование'],
-      ['Проверить, какие документы об образовании нужны для отклика', 'Подготовка'],
-      ['Собрать CV и черновик Anschreiben на основе подтверждённых данных', 'До отклика'],
-      ['Потренироваться отвечать на вопросы собеседования', 'Подготовка'],
-      ['Сверить язык, сроки и условия непосредственно с работодателем', 'Перед отправкой'],
-      ['При предложении проверить дальнейшие шаги по официальным источникам', 'После предложения']
-    ]
-  },
-  work: {
-    label: 'Работа',
-    tasks: [
-      ['Определить желаемую сферу и требования к квалификации', 'Исследование'],
-      ['Проверить признание квалификации, если оно требуется для цели', 'До отклика'],
-      ['Подготовить CV и персональный черновик Anschreiben', 'Подготовка'],
-      ['Найти работодателей и сверить требования каждой вакансии', 'Поиск'],
-      ['Подготовиться к интервью и собрать вопросы работодателю', 'Подготовка'],
-      ['После предложения отдельно проверить визовые шаги на официальном сайте', 'После предложения']
-    ]
-  }
-};
+  const $ = (id) => document.getElementById(id);
 
-const interviewScenarios = {
-  studium: [
-    ['Warum haben Sie dieses Studienfach gewählt?', 'Почему вы выбрали это направление обучения?'],
-    ['Welche Erfahrungen haben Sie auf diesem Gebiet?', 'Какой опыт в этой области у вас есть?'],
-    ['Was möchten Sie während des Studiums erreichen?', 'Чего вы хотели бы достичь во время учёбы?']
-  ],
-  ausbildung: [
-    ['Warum interessieren Sie sich für diese Ausbildung?', 'Почему вас интересует это профессиональное обучение?'],
-    ['Welche Stärken bringen Sie für diesen Beruf mit?', 'Какие сильные стороны вы можете привнести в эту профессию?'],
-    ['Wie gehen Sie mit einer neuen Aufgabe um?', 'Как вы подходите к новой задаче?']
-  ],
-  work: [
-    ['Können Sie sich bitte kurz vorstellen?', 'Представьтесь, пожалуйста, кратко.'],
-    ['Welche Erfahrungen und Fähigkeiten bringen Sie mit?', 'Какой опыт и навыки вы можете предложить?'],
-    ['Was erwarten Sie von Ihrer nächsten beruflichen Aufgabe?', 'Чего вы ожидаете от следующей работы?']
-  ]
-};
-
-const catalogEntries = [
-  { type: 'studium', title: 'Пример записи: программа бакалавриата', region: 'Берлин', detail: 'Демо-карточка для проверки фильтров. Организация и требования не указаны.' },
-  { type: 'studium', title: 'Пример записи: магистерское направление', region: 'Бавария', detail: 'Условный пример; проверьте реальные программы и условия на сайте учреждения.' },
-  { type: 'ausbildung', title: 'Пример записи: профессиональное обучение', region: 'Гамбург', detail: 'Демо-карточка профессии без работодателя, срока или обещания трудоустройства.' },
-  { type: 'work', title: 'Пример записи: вакансия в выбранной сфере', region: 'Берлин', detail: 'Вымышленная запись для демонстрации каталога и фильтра по региону.' }
-];
-
-const knowledgeItems = [
-  ['Поступление и признание образования', 'Порядок зависит от уровня образования, страны выдачи документа и конкретной программы. Запрашивайте требования у выбранного учреждения.'],
-  ['Ausbildung и работа', 'Требования к кандидатам, языку и документам устанавливает конкретный работодатель и применимые правила.'],
-  ['Виза и пребывание', 'Цель поездки влияет на процедуру. Сверяйте актуальные списки документов и порядок действий с официальными ведомствами.'],
-  ['Бюджет и жильё', 'Расходы зависят от города и личной ситуации. Используйте калькулятор ниже только для собственного сценария, не как норматив или прогноз.'],
-  ['Документы и переводы', 'Не отправляйте оригиналы и не оплачивайте услуги, пока не проверили запрос и поставщика. Не загружайте личные документы в этот прототип.']
-];
-
-const byId = (id) => document.getElementById(id);
-const goalSelect = byId('goalSelect');
-const roadmapList = byId('roadmapList');
-let currentQuestion = 0;
-let generatedCvText = '';
-let documentNames = [];
-
-function setStatus(element, message, isError = false) {
-  element.textContent = message;
-  element.classList.toggle('error', isError);
-}
-
-function loadProfile() {
-  try {
-    const saved = localStorage.getItem(profileStorageKey);
-    if (!saved) return;
-    const profile = JSON.parse(saved);
-    if (!profile || typeof profile !== 'object' || Array.isArray(profile)) {
-      throw new Error('Invalid profile');
+  const translations = {
+    ru: {
+      profileSaved: "Ответы сохранены в этом браузере.",
+      profileLoaded: "Профиль загружен.",
+      roadmapUpdated: "Roadmap обновлён.",
+      completed: "из",
+      done: "выполнено",
+      docsSelected: "выбран",
+      docsSelectedMany: "выбрано",
+      ocrReady: "Демо OCR: тип документа нельзя определить без серверной обработки.",
+      cvMissing: "Заполните имя и сведения для сборки черновика.",
+      cvReady: "Черновики собраны.",
+      calcMissing: "Введите все значения от нуля и выше.",
+      guestRole: "Гость может просматривать демо-профиль и справочные разделы.",
+      basicRole: "Basic: доступны профиль, Roadmap, справочник и каталог.",
+      premiumRole: "Premium демо: доступны шаблоны CV/Anschreiben и практика интервью.",
+      adminRole: "Администратор: условно показана макет-панель метрик.",
+      profileError: "Не удалось загрузить сохранённый профиль.",
+      profileSaveError: "Не удалось сохранить ответы. Проверьте настройки хранилища браузера.",
+      budgetError: "Бюджет должен быть числом не меньше 0.",
+      roadmapError: "Не удалось сохранить прогресс Roadmap.",
+      pdfUnavailable: "Экспорт PDF не реализован: потребуется серверный генератор документа.",
+      docxUnavailable: "Экспорт DOCX не реализован: потребуется серверный генератор документа.",
+      quizSelect: "Выберите один ответ, чтобы продолжить.",
+      quizCorrect: "Верно! Это лучший ответ.",
+      quizIncorrect: "Не совсем. Посмотрите лучший ответ и объяснение.",
+      quizBest: "Лучший ответ: ",
+      quizWhy: "Почему: ",
+      quizComplete: "Практика завершена. Ваш результат: ",
+      quizNoLanguageAssessment: "Это учебная оценка по выбору ответа, не оценка уровня языка.",
+      quizProgress: "Вопрос",
+      quizOf: "из",
+      quizScore: "Счёт",
+      quizOption: "Вариант",
+      calcInvalid: "Заполните все поля числами не меньше 0. Процент вычетов — только ваше условное допущение.",
+      calcDeductionError: "Условный процент вычетов должен быть от 0 до 100.",
+      ocrDemo: "Демо-результат (вымышленный): «Имя документа: подтверждение образования». Выбранный файл не анализировался; OCR, извлечение данных и защищённое хранилище не подключены.",
+      catalogEmpty: "Для выбранных фильтров демо-записей нет.",
+      roadmapStage: "Этап: ",
+      profileLoad: "Сохранённые ответы не удалось прочитать. Заполните анкету заново.",
+      budget: "Бюджет должен быть числом не меньше 0.",
+      calculatorIntro: "Демо-сценарий в месяц\n",
+      calculatorNet: "Доход после заданных вами условных вычетов: ",
+      calculatorExpenses: "Сумма введённых расходов: ",
+      calculatorBalance: "Разница: ",
+      calculatorDisclaimer: "\n\nРасчёт — только арифметика введённых значений, не прогноз фактического дохода или расходов.",
+      correct: "Верно.",
+      incorrect: "Не совсем. Лучший ответ:",
+      complete: "Практика завершена",
+      restart: "Начать заново",
+      next: "Следующий вопрос",
+      submit: "Проверить ответ",
+      catalogEmpty: "Подходящих демо-записей не найдено."
+    },
+    de: {
+      profileSaved: "Antworten wurden in diesem Browser gespeichert.",
+      profileLoaded: "Profil geladen.",
+      roadmapUpdated: "Roadmap aktualisiert.",
+      completed: "von",
+      done: "erledigt",
+      docsSelected: "ausgewählt",
+      docsSelectedMany: "ausgewählt",
+      ocrReady: "OCR-Demo: Ohne Server kann der Dokumenttyp nicht geprüft werden.",
+      cvMissing: "Bitte Name und Erfahrungsdaten ausfüllen.",
+      cvReady: "Entwürfe wurden erstellt.",
+      calcMissing: "Bitte alle Werte mit null oder höher eingeben.",
+      guestRole: "Gast: Das Demo-Profil und die Wissensbereiche sind sichtbar.",
+      basicRole: "Basic: Profil, Roadmap, Wissensbereich und Katalog sind verfügbar.",
+      premiumRole: "Premium-Demo: CV-Anschreiben-Vorlagen und Interviewpraxis sind verfügbar.",
+      adminRole: "Administrator: Die Demo-Ansicht der Kennzahlen wird angezeigt.",
+      profileError: "Das gespeicherte Profil konnte nicht geladen werden.",
+      profileSaveError: "Antworten konnten nicht gespeichert werden. Prüfe die Speichereinstellungen des Browsers.",
+      budgetError: "Das Budget muss eine Zahl größer oder gleich 0 sein.",
+      roadmapError: "Der Roadmap-Fortschritt konnte nicht gespeichert werden.",
+      pdfUnavailable: "PDF-Export ist nicht implementiert; dafür wäre ein serverseitiger Dokumentgenerator nötig.",
+      docxUnavailable: "DOCX-Export ist nicht implementiert; dafür wäre ein serverseitiger Dokumentgenerator nötig.",
+      quizSelect: "Wähle eine Antwort, um fortzufahren.",
+      quizCorrect: "Richtig! Das ist die beste Antwort.",
+      quizIncorrect: "Nicht ganz. Sieh dir die beste Antwort und die Erklärung an.",
+      quizBest: "Beste Antwort: ",
+      quizWhy: "Warum: ",
+      quizComplete: "Übung abgeschlossen. Dein Ergebnis: ",
+      quizNoLanguageAssessment: "Dies ist eine Übungswertung, keine Einstufung deiner Sprachkenntnisse.",
+      quizProgress: "Frage",
+      quizOf: "von",
+      quizScore: "Punkte",
+      quizOption: "Antwort",
+      calcInvalid: "Fülle alle Felder mit Zahlen größer oder gleich 0 aus. Der Abzugssatz ist nur deine Annahme.",
+      calcDeductionError: "Der angenommene Abzugssatz muss zwischen 0 und 100 liegen.",
+      ocrDemo: "Demo-Ergebnis (fiktiv): „Dokumentname: Bildungsnachweis“. Die Datei wurde nicht analysiert; OCR, Datenextraktion und ein geschützter Speicher sind nicht verfügbar.",
+      catalogEmpty: "Für die ausgewählten Filter gibt es keine Demo-Einträge.",
+      roadmapStage: "Phase: ",
+      profileLoad: "Gespeicherte Antworten konnten nicht gelesen werden. Fülle das Profil erneut aus.",
+      budget: "Das Budget muss eine Zahl größer oder gleich 0 sein.",
+      calculatorIntro: "Monatliches Demo-Szenario\n",
+      calculatorNet: "Einkommen nach deinen angenommenen Abzügen: ",
+      calculatorExpenses: "Summe der eingegebenen Ausgaben: ",
+      calculatorBalance: "Differenz: ",
+      calculatorDisclaimer: "\n\nDies ist nur eine Berechnung deiner Eingaben, keine Prognose des tatsächlichen Einkommens oder der Ausgaben.",
+      correct: "Richtig.",
+      incorrect: "Nicht ganz. Die beste Antwort:",
+      complete: "Übung abgeschlossen",
+      restart: "Neu starten",
+      next: "Nächste Frage",
+      submit: "Antwort prüfen",
+      catalogEmpty: "Keine passenden Demo-Einträge gefunden."
+    },
+    en: {
+      profileSaved: "Answers saved in this browser.",
+      profileLoaded: "Profile loaded.",
+      roadmapUpdated: "Roadmap updated.",
+      completed: "of",
+      done: "completed",
+      docsSelected: "selected",
+      docsSelectedMany: "selected",
+      ocrReady: "OCR demo: document type cannot be checked without server processing.",
+      cvMissing: "Enter a name and experience details to build drafts.",
+      cvReady: "Drafts generated.",
+      calcMissing: "Enter zero or higher in every field.",
+      guestRole: "Guest: demo profile and knowledge sections are visible.",
+      basicRole: "Basic: profile, roadmap, knowledge base and catalog are available.",
+      premiumRole: "Premium demo: CV/cover-letter templates and interview practice are available.",
+      adminRole: "Administrator: the demo metrics panel is shown.",
+      profileError: "The saved profile could not be loaded.",
+      profileSaveError: "Answers could not be saved. Check your browser storage settings.",
+      budgetError: "The budget must be a number greater than or equal to 0.",
+      roadmapError: "Roadmap progress could not be saved.",
+      pdfUnavailable: "PDF export is not implemented; a server-side document generator would be required.",
+      docxUnavailable: "DOCX export is not implemented; a server-side document generator would be required.",
+      quizSelect: "Choose one answer to continue.",
+      quizCorrect: "Correct! This is the best answer.",
+      quizIncorrect: "Not quite. Review the best answer and explanation.",
+      quizBest: "Best answer: ",
+      quizWhy: "Why: ",
+      quizComplete: "Practice complete. Your score: ",
+      quizNoLanguageAssessment: "This is a practice score, not a language-level assessment.",
+      quizProgress: "Question",
+      quizOf: "of",
+      quizScore: "Score",
+      quizOption: "Option",
+      calcInvalid: "Fill in every field with a number greater than or equal to 0. The deduction percentage is only your assumption.",
+      calcDeductionError: "The assumed deduction percentage must be between 0 and 100.",
+      ocrDemo: "Demo result (fictional): “Document name: proof of education”. The selected file was not analyzed; OCR, data extraction, and secure storage are not connected.",
+      catalogEmpty: "There are no demo entries for the selected filters.",
+      roadmapStage: "Stage: ",
+      profileLoad: "Saved answers could not be read. Please complete the profile again.",
+      budget: "The budget must be a number greater than or equal to 0.",
+      calculatorIntro: "Monthly demo scenario\n",
+      calculatorNet: "Income after your assumed deductions: ",
+      calculatorExpenses: "Total entered expenses: ",
+      calculatorBalance: "Difference: ",
+      calculatorDisclaimer: "\n\nThis is arithmetic using your inputs, not a forecast of actual income or expenses.",
+      correct: "Correct.",
+      incorrect: "Not quite. The best answer:",
+      complete: "Practice complete",
+      restart: "Restart",
+      next: "Next question",
+      submit: "Check answer",
+      catalogEmpty: "No matching demo entries found."
     }
-    profileFields.forEach((id) => {
-      if (typeof profile[id] === 'string') byId(id).value = profile[id];
-    });
-  } catch {
-    setStatus(byId('profileStatus'), 'Сохранённые ответы не удалось прочитать. Заполните анкету заново.', true);
-  }
-}
-
-function collectProfile() {
-  return Object.fromEntries(profileFields.map((id) => [id, byId(id).value.trim()]));
-}
-
-function saveProfile() {
-  const budget = byId('budgetInput').value;
-  if (budget !== '' && (!Number.isFinite(Number(budget)) || Number(budget) < 0)) {
-    setStatus(byId('profileStatus'), 'Бюджет должен быть числом не меньше 0.', true);
-    byId('budgetInput').focus();
-    return false;
-  }
-  try {
-    localStorage.setItem(profileStorageKey, JSON.stringify(collectProfile()));
-    setStatus(byId('profileStatus'), 'Ответы профиля сохранены в этом браузере.');
-    return true;
-  } catch {
-    setStatus(byId('profileStatus'), 'Не удалось сохранить ответы. Проверьте настройки хранилища браузера.', true);
-    return false;
-  }
-}
-
-function readProgress() {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(roadmapStorageKey) || '{}');
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
-  } catch {
-    setStatus(byId('profileStatus'), 'Не удалось прочитать сохранённый Roadmap. Прогресс можно отметить заново.', true);
-    return {};
-  }
-}
-
-function renderRoadmap() {
-  const goal = goals[goalSelect.value] || goals.studium;
-  const tasks = goal.tasks;
-  const progress = readProgress();
-  const checked = Array.isArray(progress[goalSelect.value]) ? progress[goalSelect.value] : [];
-  const completed = tasks.reduce((count, _, index) => count + (checked[index] ? 1 : 0), 0);
-
-  roadmapList.replaceChildren();
-  tasks.forEach(([title, timing], index) => {
-    const label = document.createElement('label');
-    label.className = 'task-item';
-    const checkbox = document.createElement('input');
-    checkbox.type = 'checkbox';
-    checkbox.checked = Boolean(checked[index]);
-    checkbox.setAttribute('aria-label', `Отметить выполненным: ${title}`);
-    checkbox.addEventListener('change', () => {
-      const updated = readProgress();
-      const goalProgress = Array.isArray(updated[goalSelect.value]) ? updated[goalSelect.value] : [];
-      goalProgress[index] = checkbox.checked;
-      updated[goalSelect.value] = goalProgress;
-      try {
-        localStorage.setItem(roadmapStorageKey, JSON.stringify(updated));
-        renderRoadmap();
-      } catch {
-        checkbox.checked = !checkbox.checked;
-        setStatus(byId('profileStatus'), 'Не удалось сохранить прогресс Roadmap.', true);
-      }
-    });
-    const copy = document.createElement('span');
-    copy.className = 'task-copy';
-    const strong = document.createElement('strong');
-    strong.textContent = title;
-    const hint = document.createElement('span');
-    hint.className = 'task-timing';
-    hint.textContent = `Этап: ${timing}`;
-    copy.append(strong, hint);
-    label.append(checkbox, copy);
-    roadmapList.append(label);
-  });
-  byId('goalBadge').textContent = goal.label;
-  byId('roadmapSummary').textContent = `${completed} из ${tasks.length} выполнено`;
-  byId('progressBar').style.width = `${Math.round((completed / tasks.length) * 100)}%`;
-}
-
-function updateRole() {
-  const role = byId('roleSelect').value;
-  const adminPanel = byId('adminPanel');
-  adminPanel.hidden = role !== 'admin';
-  const roleLabels = {
-    guest: 'Гость: обзорные разделы доступны; функции Premium в этой демонстрации ограничены.',
-    basic: 'Basic: доступны профиль, Roadmap, каталог и база знаний. CV и интервью доступны в режиме просмотра.',
-    premium: 'Premium (демо): открыты шаблоны CV и интервью. Это не оплата и не серверная подписка.',
-    admin: 'Администратор (демо): отображён макет панели. Ролевой доступ не защищён сервером.'
   };
-  byId('roleStatus').textContent = roleLabels[role];
-  const isPremium = role === 'premium' || role === 'admin';
-  ['generateCvBtn', 'nextQuestionBtn', 'submitAnswerBtn'].forEach((id) => {
-    byId(id).disabled = !isPremium;
-  });
-  byId('downloadCvBtn').disabled = !isPremium || !generatedCvText;
-  byId('roleStatus').classList.toggle('gated', !isPremium);
-}
 
-function showInterviewQuestion() {
-  const scenario = byId('interviewScenario').value;
-  const questions = interviewScenarios[scenario];
-  const [germanText, russianText] = questions[currentQuestion % questions.length];
-  const german = document.createElement('strong');
-  german.textContent = germanText;
-  const russian = document.createElement('span');
-  russian.textContent = russianText;
-  const counter = document.createElement('small');
-  counter.textContent = `Вопрос ${currentQuestion % questions.length + 1} из ${questions.length}`;
-  const box = byId('questionBox');
-  box.replaceChildren(german, russian, counter);
-  byId('answerInput').value = '';
-  byId('feedbackBox').textContent = '';
-}
+  const uiTranslations = {
+    "WegNachDE — учебный прототип": ["WegNachDE — Lernprototyp", "WegNachDE — learning prototype"],
+    "WegNachDE — к началу": ["WegNachDE — zum Anfang", "WegNachDE — to start"],
+    "Путь начинается с плана": ["Der Weg beginnt mit einem Plan", "The journey starts with a plan"],
+    "Язык интерфейса": ["Sprache der Benutzeroberfläche", "Interface language"],
+    "Демо-роль": ["Demo-Rolle", "Demo role"],
+    "Гость": ["Gast", "Guest"],
+    "Кандидат Basic": ["Bewerber:in Basic", "Basic candidate"],
+    "Кандидат Premium": ["Bewerber:in Premium", "Premium candidate"],
+    "Администратор": ["Administrator:in", "Administrator"],
+    "Учебная демонстрация, не сервис для подачи документов.": ["Lern-Demo, kein Dienst zur Einreichung von Unterlagen.", "Learning demo, not a document-submission service."],
+    "Сервер, подключённый AI, OCR, актуальные требования, облачная синхронизация и платежи не реализованы. Не вводите паспортные, финансовые или другие чувствительные данные.": ["Server, angebundene KI, OCR, aktuelle Anforderungen, Cloud-Synchronisierung und Zahlungen sind nicht implementiert. Gib keine Pass-, Finanz- oder anderen sensiblen Daten ein.", "A server, connected AI, OCR, current requirements, cloud sync, and payments are not implemented. Do not enter passport, financial, or other sensitive information."],
+    "Поступление · Ausbildung · работа": ["Studium · Ausbildung · Arbeit", "University · vocational training · work"],
+    "Ваш следующий шаг в Германии — понятный план": ["Dein nächster Schritt in Deutschland — ein klarer Plan", "Your next step in Germany — a clear plan"],
+    "Демо-путь от анкеты до списка задач, документов и подготовки к интервью.": ["Ein Demo-Weg vom Profil bis zu Aufgaben, Dokumenten und Interview-Vorbereitung.", "A demo journey from profile to tasks, documents, and interview practice."],
+    "Составить профиль": ["Profil erstellen", "Build your profile"],
+    "Старт": ["Start", "Start"],
+    "Профиль кандидата": ["Bewerberprofil", "Candidate profile"],
+    "Анкета из 10 демо-вопросов. Ответы профиля хранятся в localStorage этого браузера.": ["Ein Demo-Profil mit 10 Fragen. Die Antworten werden im localStorage dieses Browsers gespeichert.", "A 10-question demo profile. Answers are stored in this browser’s localStorage."],
+    "1. Цель": ["1. Ziel", "1. Goal"],
+    "Учёба в вузе (Studium)": ["Studium an einer Hochschule", "University studies (Studium)"],
+    "Профессиональное обучение (Ausbildung)": ["Berufsausbildung (Ausbildung)", "Vocational training (Ausbildung)"],
+    "Работа / релокация": ["Arbeit / Umzug", "Work / relocation"],
+    "2. Немецкий": ["2. Deutsch", "2. German"],
+    "Пока не знаю": ["Noch nicht bekannt", "Not sure yet"],
+    "3. Образование": ["3. Bildung", "3. Education"],
+    "Получаю сейчас": ["Zurzeit in Ausbildung", "Currently studying"],
+    "Документ есть": ["Nachweis vorhanden", "I have a certificate"],
+    "Пока нет": ["Noch nicht vorhanden", "Not yet"],
+    "4. Опыт работы": ["4. Berufserfahrung", "4. Work experience"],
+    "Есть": ["Vorhanden", "Yes"],
+    "5. Направление / профессия": ["5. Fachgebiet / Beruf", "5. Field / profession"],
+    "6. Примерный доступный бюджет (€)": ["6. Ungefähres verfügbares Budget (€)", "6. Approximate available budget (€)"],
+    "7. Желаемая федеральная земля": ["7. Gewünschtes Bundesland", "7. Preferred federal state"],
+    "Пока не выбрана": ["Noch nicht ausgewählt", "Not selected yet"],
+    "Берлин": ["Berlin", "Berlin"],
+    "Бавария": ["Bayern", "Bavaria"],
+    "Гамбург": ["Hamburg", "Hamburg"],
+    "Гессен": ["Hessen", "Hesse"],
+    "Северный Рейн — Вестфалия": ["Nordrhein-Westfalen", "North Rhine-Westphalia"],
+    "Другая / пока не знаю": ["Anderes / noch nicht bekannt", "Other / not sure yet"],
+    "8. Планируемый старт": ["8. Geplanter Start", "8. Planned start"],
+    "Пока не решил(а)": ["Noch nicht entschieden", "Not decided yet"],
+    "В ближайшие 6 месяцев": ["In den nächsten 6 Monaten", "In the next 6 months"],
+    "В течение года": ["Innerhalb eines Jahres", "Within a year"],
+    "Позже чем через год": ["Später als in einem Jahr", "More than a year from now"],
+    "9. Загранпаспорт": ["9. Reisepass", "9. Passport"],
+    "Не уверен(а)": ["Nicht sicher", "Not sure"],
+    "Действующий есть": ["Gültiger Pass vorhanden", "I have a valid passport"],
+    "Нет": ["Nein", "No"],
+    "10. Этап подготовки": ["10. Vorbereitungsphase", "10. Preparation stage"],
+    "Изучаю варианты": ["Ich informiere mich", "Exploring options"],
+    "Собираю документы": ["Ich stelle Unterlagen zusammen", "Gathering documents"],
+    "Уже подал(а) заявку": ["Ich habe mich bereits beworben", "Already applied"],
+    "Сохранить ответы": ["Antworten speichern", "Save answers"],
+    "Обновить Roadmap": ["Roadmap aktualisieren", "Update roadmap"],
+    "Персональный маршрут": ["Persönlicher Weg", "Personal roadmap"],
+    "Мой Roadmap": ["Meine Roadmap", "My roadmap"],
+    "Примерные последовательности без юридически значимых сроков. Проверяйте условия у конкретной организации и официальных ведомств.": ["Ungefähre Schritte ohne verbindliche Fristen. Prüfe Bedingungen bei der jeweiligen Einrichtung und offiziellen Stellen.", "Approximate steps, not legally binding deadlines. Check requirements with the relevant organization and official authorities."],
+    "Локальная демонстрация": ["Lokale Demo", "Local demo"],
+    "Документы": ["Dokumente", "Documents"],
+    "Выберите файлы, чтобы показать их названия в текущей странице. Файлы не читаются и не загружаются; список исчезнет при перезагрузке.": ["Wähle Dateien aus, um ihre Namen auf dieser Seite anzuzeigen. Dateien werden weder gelesen noch hochgeladen; die Liste verschwindet beim Neuladen.", "Select files to show their names on this page. Files are not read or uploaded; the list disappears when you reload."],
+    "Выбрать файл(ы)": ["Datei(en) auswählen", "Choose file(s)"],
+    "PDF, изображения и другие форматы — только демонстрация выбора": ["PDFs, Bilder und andere Formate — nur eine Auswahl-Demo", "PDFs, images, and other formats — selection only"],
+    "Показать пример OCR": ["OCR-Beispiel anzeigen", "Show OCR example"],
+    "OCR не подключён: пример ниже не анализирует выбранный файл.": ["OCR ist nicht angebunden: Das Beispiel unten analysiert keine ausgewählte Datei.", "OCR is not connected: the example below does not analyze selected files."],
+    "Шаблон": ["Vorlage", "Template"],
+    "Lebenslauf и Anschreiben": ["Lebenslauf und Anschreiben", "Lebenslauf and Anschreiben"],
+    "Текст собирается только из введённых вами данных. Это не AI-генерация и не проверка соответствия немецким стандартам.": ["Der Text wird nur aus deinen Eingaben erstellt. Es gibt keine KI-Generierung und keine Prüfung nach deutschen Standards.", "Text is assembled only from your input. This is not AI-generated or checked against German standards."],
+    "Имя для черновика": ["Name für den Entwurf", "Name for draft"],
+    "Опыт, образование и навыки": ["Erfahrung, Bildung und Fähigkeiten", "Experience, education, and skills"],
+    "Почему вас интересует эта позиция": ["Warum interessiert dich diese Stelle?", "Why are you interested in this position?"],
+    "Собрать черновики": ["Entwürfe erstellen", "Build drafts"],
+    "Скачать .txt": [".txt herunterladen", "Download .txt"],
+    "PDF: нужен backend": ["PDF: Backend erforderlich", "PDF: backend required"],
+    "DOCX: нужен backend": ["DOCX: Backend erforderlich", "DOCX: backend required"],
+    "Черновик появится здесь после заполнения формы.": ["Der Entwurf erscheint hier, sobald du das Formular ausgefüllt hast.", "Your draft will appear here after you complete the form."],
+    "Практика": ["Übung", "Practice"],
+    "Интервью": ["Vorstellungsgespräch", "Interview"],
+    "10 вопросов для Studium, Ausbildung и работы. Выберите лучший ответ на немецком уровня B1; перевод и объяснение помогут учиться. Оценка автоматическая, не является проверкой языка или HR-откликом.": ["10 Fragen zu Studium, Ausbildung und Arbeit. Wähle die beste Antwort auf Deutsch (Niveau B1); Übersetzung und Erklärung helfen beim Lernen. Die automatische Auswertung ist keine Sprachprüfung und kein HR-Feedback.", "10 questions about university, vocational training, and work. Choose the best B1-level German answer; translations and explanations help you learn. Scoring is automatic and is not a language test or HR feedback."],
+    "Начать заново": ["Neu starten", "Start over"],
+    "Следующий вопрос": ["Nächste Frage", "Next question"],
+    "Проверить ответ": ["Antwort prüfen", "Check answer"],
+    "Примеры без актуальных требований": ["Beispiele ohne aktuelle Anforderungen", "Examples without current requirements"],
+    "Каталог направлений": ["Bereichskatalog", "Opportunities catalogue"],
+    "Демо-записи не соответствуют конкретным учреждениям, вакансиям или действующим условиям поступления.": ["Demo-Einträge beziehen sich nicht auf konkrete Einrichtungen, Stellen oder aktuelle Zulassungsbedingungen.", "Demo entries do not represent specific institutions, jobs, or current admission requirements."],
+    "Тип": ["Typ", "Type"],
+    "Все направления": ["Alle Bereiche", "All fields"],
+    "Работа": ["Arbeit", "Work"],
+    "Регион": ["Region", "Region"],
+    "Любой": ["Beliebig", "Any"],
+    "Сценарий пользователя": ["Nutzerszenario", "User scenario"],
+    "Расходы и доход": ["Ausgaben und Einkommen", "Costs and income"],
+    "Простая арифметика ваших вводных. Это не немецкий Brutto-Netto калькулятор: налоговые ставки и взносы не заложены.": ["Einfache Berechnung deiner Angaben. Dies ist kein deutscher Brutto-Netto-Rechner; Steuern und Beiträge werden nicht berücksichtigt.", "Simple arithmetic based on your inputs. This is not a German gross-to-net calculator; taxes and contributions are not included."],
+    "Условный доход до вычетов (€ / мес.)": ["Angenommenes Einkommen vor Abzügen (€ / Monat)", "Assumed income before deductions (€ / month)"],
+    "Условные вычеты, заданные вами (%)": ["Von dir angenommene Abzüge (%)", "Your assumed deductions (%)"],
+    "Жильё (€ / мес.)": ["Wohnen (€ / Monat)", "Housing (€ / month)"],
+    "Питание (€ / мес.)": ["Essen (€ / Monat)", "Food (€ / month)"],
+    "Транспорт (€ / мес.)": ["Verkehr (€ / Monat)", "Transport (€ / month)"],
+    "Другие расходы (€ / мес.)": ["Andere Ausgaben (€ / Monat)", "Other expenses (€ / month)"],
+    "Посчитать сценарий": ["Szenario berechnen", "Calculate scenario"],
+    "Расчёт появится после заполнения полей. Страховка и прочие статьи можно включить в другие расходы.": ["Die Berechnung erscheint, sobald alle Felder ausgefüllt sind. Versicherung und weitere Posten kannst du unter andere Ausgaben eintragen.", "The calculation appears after you fill in the fields. Add insurance and other items under other expenses."],
+    "Справочная навигация": ["Themenübersicht", "Reference guide"],
+    "База знаний": ["Wissensbereich", "Knowledge base"],
+    "Общие темы для проверки. Здесь нет юридической консультации, утверждений об актуальных суммах или дедлайнах.": ["Allgemeine Themen zum Nachprüfen. Keine Rechtsberatung und keine Angaben zu aktuellen Beträgen oder Fristen.", "General topics to check. No legal advice and no claims about current amounts or deadlines."],
+    "Демо Freemium": ["Freemium-Demo", "Freemium demo"],
+    "Basic и Premium": ["Basic und Premium", "Basic and Premium"],
+    "Переключите роль в шапке, чтобы увидеть условные ограничения интерфейса. Реальных тарифов, цен, платежей и серверной авторизации нет.": ["Wechsle die Rolle oben, um Demo-Einschränkungen zu sehen. Es gibt keine echten Tarife, Preise, Zahlungen oder serverseitige Anmeldung.", "Change the role above to see demo interface limits. There are no real plans, prices, payments, or server-side authentication."],
+    "Базовые инструменты": ["Grundfunktionen", "Core tools"],
+    "Профиль, Roadmap, справочник и демо-каталог.": ["Profil, Roadmap, Leitfaden und Demo-Katalog.", "Profile, roadmap, guide, and demo catalogue."],
+    "Premium · демо": ["Premium · Demo", "Premium · demo"],
+    "Расширенные сценарии": ["Erweiterte Szenarien", "Extended scenarios"],
+    "Шаблоны CV/Anschreiben и текстовая практика интервью.": ["CV-/Anschreiben-Vorlagen und schriftliche Interview-Übungen.", "CV/cover-letter templates and written interview practice."],
+    "Только визуальная демонстрация": ["Nur eine visuelle Demo", "Visual demo only"],
+    "Панель администратора": ["Admin-Bereich", "Admin panel"],
+    "Макет панели с вымышленными демо-значениями. Нет пользователей, backend, управления правами или реальных метрик.": ["Dashboard-Mockup mit erfundenen Demo-Werten. Es gibt keine Nutzer, kein Backend, keine Rechteverwaltung und keine echten Kennzahlen.", "Dashboard mock-up with fictional demo values. There are no users, backend, access controls, or real metrics."],
+    "демо-профилей": ["Demo-Profile", "demo profiles"],
+    "записи каталога": ["Katalogeinträge", "catalogue entries"],
+    "серверных интеграций": ["Serverintegrationen", "server integrations"],
+    "Администратор может просматривать интерфейс макета. Доступ к данным и реальные административные действия не реализованы.": ["Administratoren können das Mockup ansehen. Datenzugriff und echte Verwaltungsaktionen sind nicht implementiert.", "Administrators can view the mock-up. Data access and real administrative actions are not implemented."],
+    "WegNachDE · Учебный прототип · Проверяйте официальные источники самостоятельно.": ["WegNachDE · Lernprototyp · Prüfe offizielle Quellen selbst.", "WegNachDE · Learning prototype · Check official sources yourself."],
+    "Например, дизайн или инженерия": ["Zum Beispiel Design oder Ingenieurwesen", "For example, design or engineering"],
+    "Необязательно": ["Optional", "Optional"],
+    "Имя и фамилия": ["Vor- und Nachname", "First and last name"],
+    "Только подтверждённые сведения": ["Nur bestätigte Angaben", "Only verified information"],
+    "Тезисы для черновика Anschreiben": ["Stichpunkte für den Anschreiben-Entwurf", "Notes for a cover-letter draft"],
+    "Введите сценарий": ["Szenario eingeben", "Enter a scenario"],
+    "Не налоговая ставка": ["Kein Steuersatz", "Not a tax rate"],
+    "Введите сумму": ["Betrag eingeben", "Enter an amount"],
+    "Оценка автоматическая, не является проверкой языка или HR-откликом.": ["Die Auswertung erfolgt automatisch und ist weder Sprachprüfung noch HR-Feedback.", "Scoring is automatic and is not a language test or HR feedback."]
+  };
 
-function renderCatalog() {
-  const type = byId('catalogGoal').value;
-  const region = byId('catalogRegion').value;
-  const entries = catalogEntries.filter((entry) =>
-    (type === 'all' || entry.type === type) && (region === 'all' || entry.region === region)
-  );
-  const list = byId('catalogList');
-  list.replaceChildren();
-  if (!entries.length) {
-    const empty = document.createElement('p');
-    empty.className = 'empty-state';
-    empty.textContent = 'Для выбранных фильтров демо-записей нет.';
-    list.append(empty);
-    return;
+  const contentTranslations = {
+    "Сопоставить направления и требования вузов": ["Studienrichtungen und Hochschulanforderungen vergleichen", "Compare fields of study and university requirements"],
+    "Найти 3–5 подходящих программ и проверить официальные источники.": ["3–5 passende Studiengänge finden und offizielle Quellen prüfen.", "Find 3–5 suitable programs and check official sources."],
+    "Проверить признание образования": ["Anerkennung des Bildungsabschlusses prüfen", "Check recognition of your education"],
+    "Уточнить нужную процедуру через официальные и проверяемые организации.": ["Das Verfahren bei offiziellen und überprüfbaren Stellen klären.", "Confirm the process with official and verifiable organizations."],
+    "Подготовить языковой сертификат": ["Sprachzertifikat vorbereiten", "Prepare a language certificate"],
+    "Определить необходимый уровень для выбранной программы.": ["Das erforderliche Niveau für den gewählten Studiengang ermitteln.", "Find the level required for the selected program."],
+    "Собрать академические документы": ["Akademische Unterlagen zusammenstellen", "Gather academic documents"],
+    "Паспорта, аттестаты, дипломы и переводы — только актуальные копии.": ["Pässe, Zeugnisse, Diplome und Übersetzungen — nur aktuelle Kopien.", "Passports, certificates, diplomas, and translations — current copies only."],
+    "Подготовить мотивационное письмо": ["Motivationsschreiben vorbereiten", "Prepare a motivation letter"],
+    "Кратко описать цель, подготовку и связь с направлением.": ["Ziel, Vorbereitung und Bezug zum Fach kurz beschreiben.", "Briefly describe your goal, preparation, and connection to the field."],
+    "Проверить финансовые требования": ["Finanzielle Anforderungen prüfen", "Check financial requirements"],
+    "Уточнить актуальные правила финансирования и доказательства средств.": ["Aktuelle Finanzierungsregeln und erforderliche Nachweise klären.", "Confirm current funding rules and proof-of-funds requirements."],
+    "Определить подходящие профессии": ["Passende Berufe bestimmen", "Identify suitable professions"],
+    "Сопоставить образование и опыт с демо-направлениями Ausbildung.": ["Ausbildung-Demo-Bereiche mit Bildung und Erfahrung vergleichen.", "Compare your education and experience with the Ausbildung demo fields."],
+    "Подготовить Lebenslauf": ["Lebenslauf vorbereiten", "Prepare a Lebenslauf"],
+    "Собрать реальные данные по образованию, стажу и навыкам.": ["Echte Angaben zu Bildung, Berufserfahrung und Fähigkeiten sammeln.", "Gather accurate details about education, work history, and skills."],
+    "Составить Anschreiben": ["Anschreiben verfassen", "Write an Anschreiben"],
+    "Показать мотивацию и конкретную связь с профессией.": ["Motivation und konkreten Bezug zum Beruf zeigen.", "Show your motivation and specific connection to the profession."],
+    "Искать актуальные предложения": ["Aktuelle Angebote suchen", "Search for current opportunities"],
+    "Проверять компании и официальные ведомства; не доверять неофициальным агентам.": ["Unternehmen und offizielle Stellen prüfen; inoffiziellen Vermittlern nicht blind vertrauen.", "Check companies and official authorities; do not blindly trust unofficial agents."],
+    "Практиковать собеседования": ["Vorstellungsgespräche üben", "Practise interviews"],
+    "Использовать вопросы и обратную связь как тренировку уровня B1.": ["Fragen und Feedback als B1-Übung nutzen.", "Use the questions and feedback as B1-level practice."],
+    "Проверить визовые шаги": ["Visaschritte prüfen", "Check visa steps"],
+    "Уточнять персональные требования в официальной консульской информации.": ["Persönliche Anforderungen in offiziellen Konsulatsinformationen klären.", "Confirm personal requirements using official consular information."],
+    "Собрать профессиональный профиль": ["Berufsprofil erstellen", "Build a professional profile"],
+    "Описать опыт, технологии, навыки и подтверждающие документы.": ["Erfahrung, Technologien, Fähigkeiten und Nachweise beschreiben.", "Describe experience, technologies, skills, and supporting documents."],
+    "Проверить квалификацию": ["Qualifikation prüfen", "Check your qualifications"],
+    "Уточнить признание профессии или пригодность высшего образования.": ["Anerkennung des Berufs oder Eignung des Hochschulabschlusses klären.", "Check professional recognition or the suitability of your degree."],
+    "Подготовить немецкий резюме": ["Deutschen Lebenslauf vorbereiten", "Prepare a German CV"],
+    "Адаптировать Lebenslauf под конкретную отрасль и вакансию.": ["Den Lebenslauf an Branche und Stelle anpassen.", "Tailor your Lebenslauf to the industry and role."],
+    "Изучить реальные вакансии": ["Echte Stellenangebote prüfen", "Review real job listings"],
+    "Фильтровать по региону и проверять работодателя из официальных источников.": ["Nach Region filtern und Arbeitgeber anhand offizieller Quellen prüfen.", "Filter by region and verify the employer using official sources."],
+    "Подготовиться к собеседованию": ["Auf das Gespräch vorbereiten", "Prepare for an interview"],
+    "Практиковать объяснение опыта и мотивации на немецком.": ["Erfahrung und Motivation auf Deutsch erklären üben.", "Practise explaining your experience and motivation in German."],
+    "Проверить требования к въезду": ["Einreisebestimmungen prüfen", "Check entry requirements"],
+    "Различайте поиск работы, трудовой договор и визовый статус.": ["Arbeitssuche, Arbeitsvertrag und Visastatus unterscheiden.", "Distinguish between job searching, an employment contract, and visa status."],
+    "IT и вычислительные науки — пример": ["IT und Informatik — Beispiel", "IT and computer science — example"],
+    "Демо-профиль направления для сравнения вузовских условий.": ["Demo-Fachprofil zum Vergleich von Hochschulbedingungen.", "Demo field profile for comparing university requirements."],
+    "Инженерия и естественные науки — пример": ["Ingenieur- und Naturwissenschaften — Beispiel", "Engineering and natural sciences — example"],
+    "Демонстрационная карточка без действующего предложения.": ["Demokarte ohne aktuelles Angebot.", "Demo card with no current opportunity."],
+    "Профессия в сфере IT — пример": ["IT-Beruf — Beispiel", "IT profession — example"],
+    "Карточка для тренировки отбора; актуальные предложения не указаны.": ["Karte zum Üben der Auswahl; aktuelle Angebote sind nicht angegeben.", "Selection practice card; no current offers are listed."],
+    "Digital-специалист — демо-вакансия": ["Digital-Spezialist:in — Demo-Stelle", "Digital specialist — demo vacancy"],
+    "Вымышленная роль для демонстрации интерфейса поиска.": ["Fiktive Rolle zur Demonstration der Suche.", "Fictional role to demonstrate the search interface."],
+    "Техническая профессия — демо-вакансия": ["Technischer Beruf — Demo-Stelle", "Technical profession — demo vacancy"],
+    "Не является реальным работодателем или предложением.": ["Kein realer Arbeitgeber und kein echtes Angebot.", "Not a real employer or job offer."],
+    "Подходящих демо-записей не найдено.": ["Keine passenden Demo-Einträge gefunden.", "No matching demo entries found."],
+    "Признание образования": ["Anerkennung von Bildungsnachweisen", "Recognition of education"],
+    "Проверяйте правила отдельно для Schule, вузов, Ausbildung и профессий.": ["Prüfe die Regeln für Schule, Hochschulen, Ausbildung und Berufe jeweils separat.", "Check requirements separately for schools, universities, vocational training, and professions."],
+    "Финансирование": ["Finanzierung", "Funding"],
+    "Не путайте блокирующие счета, стипендии и банковские требования: проверяйте актуальные правила.": ["Sperrkonto, Stipendien und Bankanforderungen nicht verwechseln; prüfe die aktuellen Regeln.", "Do not confuse blocked accounts, scholarships, and bank requirements; check current rules."],
+    "Язык": ["Sprache", "Language"],
+    "Минимальный уровень зависит от программы, профессии и выбранного работодателя.": ["Das Mindestniveau hängt vom Studiengang, Beruf und Arbeitgeber ab.", "The minimum level depends on the program, profession, and employer."],
+    "Документы": ["Dokumente", "Documents"],
+    "Переводы и заверения могут потребоваться в конкретной форме.": ["Übersetzungen und Beglaubigungen können in einer bestimmten Form erforderlich sein.", "Translations and certifications may be required in a specific format."]
+  };
+
+  const quizExplanations = [
+    ["Хороший ответ показывает мотивацию и конкретную цель.", "Eine gute Antwort zeigt Motivation und ein konkretes Ziel.", "A good answer shows motivation and a clear goal."],
+    ["Ответ связывает выбор профессии с интересом и готовностью учиться.", "Die Antwort verbindet die Berufswahl mit Interesse und Lernbereitschaft.", "The answer connects the career choice to interest and willingness to learn."],
+    ["Надёжность и готовность учиться — понятные сильные стороны.", "Zuverlässigkeit und Lernbereitschaft sind klare Stärken.", "Reliability and a willingness to learn are clear strengths."],
+    ["Лучше спокойно объяснить ситуацию и назвать конкретный шаг.", "Erkläre die Situation ruhig und nenne einen konkreten Schritt.", "Explain the situation calmly and name a specific step."],
+    ["Приоритеты и ясные цели помогают организовать работу.", "Prioritäten und klare Ziele helfen bei der Arbeitsorganisation.", "Priorities and clear goals help organize work."],
+    ["Открытость к обратной связи показывает готовность развиваться.", "Offenheit für Feedback zeigt die Bereitschaft, sich weiterzuentwickeln.", "Being open to feedback shows you are ready to improve."],
+    ["Ответ показывает интерес к обучению и подходящую основу.", "Die Antwort zeigt Interesse am Lernen und passende Grundlagen.", "The answer shows interest in learning and relevant foundations."],
+    ["Конкретная цель развития звучит реалистично и позитивно.", "Ein konkretes Entwicklungsziel klingt realistisch und positiv.", "A specific development goal sounds realistic and positive."],
+    ["Вежливый вопрос о задачах показывает интерес к роли.", "Eine höfliche Frage zu den Aufgaben zeigt Interesse an der Stelle.", "A polite question about the tasks shows interest in the role."],
+    ["Ответ показывает готовность начать после выполнения необходимых формальностей.", "Die Antwort zeigt Bereitschaft, nach Klärung der Formalitäten zu beginnen.", "The answer shows readiness to start once the formalities are complete."]
+  ];
+
+  let currentLanguage = "ru";
+  let staticTextNodes = [];
+  let staticAttributes = [];
+  let quizSubmitted = false;
+  let quizFinished = false;
+
+  const roadmapTemplates = {
+    studium: [
+      ["Сопоставить направления и требования вузов", "Найти 3–5 подходящих программ и проверить официальные источники."],
+      ["Проверить признание образования", "Уточнить нужную процедуру через официальные и проверяемые организации."],
+      ["Подготовить языковой сертификат", "Определить необходимый уровень для выбранной программы."],
+      ["Собрать академические документы", "Паспорта, аттестаты, дипломы и переводы — только актуальные копии."],
+      ["Подготовить мотивационное письмо", "Кратко описать цель, подготовку и связь с направлением."],
+      ["Проверить финансовые требования", "Уточнить актуальные правила финансирования и доказательства средств."]
+    ],
+    ausbildung: [
+      ["Определить подходящие профессии", "Сопоставить образование и опыт с демо-направлениями Ausbildung."],
+      ["Подготовить Lebenslauf", "Собрать реальные данные по образованию, стажу и навыкам."],
+      ["Составить Anschreiben", "Показать мотивацию и конкретную связь с профессией."],
+      ["Искать актуальные предложения", "Проверять компании и официальные ведомства; не доверять неофициальным агентам."],
+      ["Практиковать собеседования", "Использовать вопросы и обратную связь как тренировку уровня B1."],
+      ["Проверить визовые шаги", "Уточнять персональные требования в официальной консульской информации."]
+    ],
+    work: [
+      ["Собрать профессиональный профиль", "Описать опыт, технологии, навыки и подтверждающие документы."],
+      ["Проверить квалификацию", "Уточнить признание профессии или пригодность высшего образования."],
+      ["Подготовить немецкий резюме", "Адаптировать Lebenslauf под конкретную отрасль и вакансию."],
+      ["Изучить реальные вакансии", "Фильтровать по региону и проверять работодателя из официальных источников."],
+      ["Подготовиться к собеседованию", "Практиковать объяснение опыта и мотивации на немецком."],
+      ["Проверить требования к въезду", "Различайте поиск работы, трудовой договор и визовый статус."]
+    ]
+  };
+
+  const catalogItems = [
+    { goal: "studium", region: "Берлин", title: "IT и вычислительные науки — пример", description: "Демо-профиль направления для сравнения вузовских условий." },
+    { goal: "studium", region: "Бавария", title: "Инженерия и естественные науки — пример", description: "Демонстрационная карточка без действующего предложения." },
+    { goal: "ausbildung", region: "Гамбург", title: "Профессия в сфере IT — пример", description: "Карточка для тренировки отбора; актуальные предложения не указаны." },
+    { goal: "work", region: "Берлин", title: "Digital-специалист — демо-вакансия", description: "Вымышленная роль для демонстрации интерфейса поиска." },
+    { goal: "work", region: "Бавария", title: "Техническая профессия — демо-вакансия", description: "Не является реальным работодателем или предложением." }
+  ];
+
+  const quizQuestions = [
+    {
+      ru: { question: "Расскажите немного о себе.", answers: ["Я хорошо работаю и хочу развиваться.", "Я не знаю, что сказать.", "У меня нет опыта."], correct: 0, feedback: "Хороший ответ кратко связывает опыт и цели развития." },
+      de: { question: "Erzähl mir bitte etwas über dich.", answers: ["Ich habe Erfahrung in meinem Bereich und möchte mich weiterentwickeln.", "Ich weiß nicht, was ich sagen soll.", "Ich habe keine Erfahrung."], correct: 0, feedback: "Eine gute Antwort verbindet Erfahrung mit Entwicklungszielen." },
+      en: { question: "Please tell me a little about yourself.", answers: ["I have experience in my field and want to keep developing.", "I do not know what to say.", "I have no experience."], correct: 0, feedback: "A strong answer briefly links experience with a growth goal." }
+    },
+    {
+      ru: { question: "Почему вы хотите приехать в Германию?", answers: ["У меня есть конкретные профессиональные цели.", "Потому что так принято.", "Мне просто некуда ехать."], correct: 0, feedback: "Свяжите переезд с конкретной карьерной или учебной целью." },
+      de: { question: "Warum möchten Sie nach Deutschland kommen?", answers: ["Ich habe konkrete berufliche Ziele und möchte mich weiterqualifizieren.", "Weil es üblich ist.", "Ich habe keinen anderen Ort."], correct: 0, feedback: "Verbinden Sie den Umzug mit einem konkreten Karriere- oder Studienziel." },
+      en: { question: "Why would you like to come to Germany?", answers: ["I have clear career goals and want to continue learning.", "Because it is common.", "I have nowhere else to go."], correct: 0, feedback: "Connect the move with a clear career or study goal." }
+    },
+    {
+      ru: { question: "Какие сильные стороны вы можете предложить?", answers: ["Надёжность и быстрая обучаемость.", "Я считаю себя самым лучшим.", "Я не работаю в команде."], correct: 0, feedback: "Назовите подтверждаемую сильную сторону и подходящий пример." },
+      de: { question: "Welche Stärken bringen Sie mit?", answers: ["Zuverlässigkeit und schnelle Lernfähigkeit.", "Ich bin immer der Beste.", "Ich arbeite nicht gern im Team."], correct: 0, feedback: "Nennen Sie eine nachweisbare Stärke und ein passendes Beispiel." },
+      en: { question: "What strengths do you bring?", answers: ["Reliability and a strong ability to learn quickly.", "I am the best at everything.", "I do not work in teams."], correct: 0, feedback: "Name a credible strength and support it with a relevant example." }
+    },
+    {
+      ru: { question: "Опишите трудную ситуацию.", answers: ["Проекта не существовало.", "Я распределил задачи и решил проблему в срок.", "Я игнорировал проблему."], correct: 1, feedback: "Расскажите о действии и результате, а не только о проблеме." },
+      de: { question: "Beschreiben Sie eine Herausforderung.", answers: ["Es gab kein Projekt.", "Ich habe Aufgaben priorisiert und die Herausforderung rechtzeitig gelöst.", "Ich habe das Problem ignoriert."], correct: 1, feedback: "Beschreiben Sie Ihre konkreten Schritte und das Ergebnis." },
+      en: { question: "Describe a challenge you faced.", answers: ["There was no project.", "I prioritized tasks and resolved the issue on time.", "I ignored the problem."], correct: 1, feedback: "Describe your concrete actions and the outcome." }
+    },
+    {
+      ru: { question: "Как вы организуете свою работу?", answers: ["Работаю хаотично.", "Сначала расставляю приоритеты и ставлю сроки.", "Всегда откладываю задачи."], correct: 1, feedback: "Приоритеты и сроки показывают организованность." },
+      de: { question: "Wie organisieren Sie Ihre Arbeit?", answers: ["Ich arbeite ohne klare Struktur.", "Ich setze Prioritäten und feste Termine.", "Ich verschiebe Aufgaben ständig."], correct: 1, feedback: "Prioritäten und Termine zeigen eine klare Arbeitsweise." },
+      en: { question: "How do you organize your work?", answers: ["I work without structure.", "I set priorities and clear deadlines.", "I always postpone tasks."], correct: 1, feedback: "Priorities and deadlines demonstrate organization." }
+    },
+    {
+      ru: { question: "Как вы реагируете на критику?", answers: ["Я внимательно слушаю и улучшаю работу.", "Я игнорирую замечания.", "Я сразу спорю с коллегами."], correct: 0, feedback: "Позитивная реакция на критику включает слушание и действия." },
+      de: { question: "Wie gehen Sie mit Kritik um?", answers: ["Ich höre zu und verbessere meine Arbeit.", "Ich ignoriere Hinweise.", "Ich streite sofort mit Kollegen."], correct: 0, feedback: "Eine gute Kritikreaktion umfasst Zuhören und Verbesserung." },
+      en: { question: "How do you handle criticism?", answers: ["I listen carefully and improve my work.", "I ignore feedback.", "I immediately argue with colleagues."], correct: 0, feedback: "A strong response includes listening and improvement." }
+    },
+    {
+      ru: { question: "Почему вы подходите для этого Ausbildung?", answers: ["У меня есть мотивация и подходящие основы.", "Мне всё равно, чему учиться.", "Я хочу получить только документ."], correct: 0, feedback: "Соедините мотивацию с подтверждёнными основами знаний." },
+      de: { question: "Warum sind Sie für diese Ausbildung geeignet?", answers: ["Ich habe Motivation und passende Grundlagen.", "Mir ist die Ausbildung egal.", "Ich möchte nur ein Dokument."], correct: 0, feedback: "Verbinden Sie Motivation mit passenden Grundlagen." },
+      en: { question: "Why are you suitable for this apprenticeship?", answers: ["I am motivated and have relevant foundations.", "The subject does not matter to me.", "I only want a certificate."], correct: 0, feedback: "Link motivation to relevant prior foundations." }
+    },
+    {
+      ru: { question: "Где вы видите себя через пять лет?", answers: ["Я хочу развивать навыки и брать ответственность.", "Я буду в другом месте без плана.", "Я не думаю о будущем."], correct: 0, feedback: "Краткий план развития звучит реалистично и конкретно." },
+      de: { question: "Wo sehen Sie sich in fünf Jahren?", answers: ["Ich möchte meine Fähigkeiten erweitern und Verantwortung übernehmen.", "Ich habe keinen Plan.", "Ich denke nicht über die Zukunft nach."], correct: 0, feedback: "Ein realistischer Entwicklungsplan klingt konkret." },
+      en: { question: "Where do you see yourself in five years?", answers: ["I want to develop my skills and take on responsibility.", "I have no plan.", "I do not think about the future."], correct: 0, feedback: "A realistic, specific development plan is most credible." }
+    },
+    {
+      ru: { question: "Есть ли у вас вопросы к работодателю?", answers: ["Да, хочу узнать о задачах и развитии.", "Нет, мне неинтересно.", "Я не хочу задавать вопросы."], correct: 0, feedback: "Хороший вопрос показывает реальный профессиональный интерес." },
+      de: { question: "Haben Sie Fragen an uns?", answers: ["Ja, ich möchte Aufgaben und Entwicklungsmöglichkeiten erfahren.", "Nein, ich habe kein Interesse.", "Ich möchte nichts fragen."], correct: 0, feedback: "Eine gute Frage zeigt echtes berufliches Interesse." },
+      en: { question: "Do you have any questions for us?", answers: ["Yes, I would like to learn about responsibilities and development.", "No, I am not interested.", "I do not want to ask questions."], correct: 0, feedback: "A good question shows genuine professional interest." }
+    },
+    {
+      ru: { question: "Когда вы можете начать?", answers: ["Когда будут оформлены необходимые формальности.", "Я могу начать только когда захочу.", "Я не знаю и не могу уточнить."], correct: 0, feedback: "Назовите реальный срок или процесс оформления и уточнение." },
+      de: { question: "Wann können Sie beginnen?", answers: ["Sobald alle notwendigen Formalitäten geklärt sind.", "Ich beginne nur, wenn ich Lust habe.", "Ich kann das nicht nennen."], correct: 0, feedback: "Nennen Sie einen realistischen Start oder den Klärungsprozess." },
+      en: { question: "When can you start?", answers: ["As soon as the necessary formalities are completed.", "Only when I feel like it.", "I cannot provide a start date."], correct: 0, feedback: "Give a realistic start point or explain which formalities remain." }
+    }
+  ];
+
+  let selectedAnswer = null;
+  let quizIndex = 0;
+  let quizScore = 0;
+  let cvText = "";
+  let documents = [];
+
+  function translateText(value) {
+    const source = value.trim().replace(/\s+/g, " ");
+    const translation = uiTranslations[source] || contentTranslations[source];
+    if (!translation || currentLanguage === "ru") return value;
+    return translation[currentLanguage === "de" ? 0 : 1];
   }
-  entries.forEach((entry) => {
-    const article = document.createElement('article');
-    article.className = 'catalog-item';
-    const title = document.createElement('strong');
-    title.textContent = entry.title;
-    const badge = document.createElement('span');
-    badge.className = 'chip';
-    badge.textContent = `${entry.region} · демо`;
-    const detail = document.createElement('p');
-    detail.textContent = entry.detail;
-    article.append(title, badge, detail);
-    list.append(article);
-  });
-}
 
-function renderKnowledge() {
-  const list = byId('knowledgeList');
-  list.replaceChildren();
-  knowledgeItems.forEach(([titleText, bodyText]) => {
-    const article = document.createElement('article');
-    article.className = 'knowledge-item';
-    const title = document.createElement('strong');
-    title.textContent = titleText;
-    const body = document.createElement('span');
-    body.textContent = bodyText;
-    article.append(title, body);
-    list.append(article);
-  });
-}
-
-function generateCv() {
-  const name = byId('nameInput').value.trim() || '[Имя]';
-  const experience = byId('experienceInput').value.trim() || '[Подтверждённый опыт и образование]';
-  const motivation = byId('letterInput').value.trim() || '[Ваши тезисы о мотивации]';
-  const profile = collectProfile();
-  const german = profile.languageSelect === 'unknown' ? '[укажите уровень]' : profile.languageSelect;
-  generatedCvText = [
-    'LEBENSLAUF — УЧЕБНЫЙ ЧЕРНОВИК',
-    '',
-    name,
-    '',
-    'Ziel / Цель:',
-    goals[profile.goalSelect].label,
-    profile.fieldInput ? `Направление: ${profile.fieldInput}` : '',
-    '',
-    'Sprachkenntnisse / Языки:',
-    `Deutsch: ${german}`,
-    '',
-    'Erfahrung und Ausbildung / Опыт и образование:',
-    experience,
-    '',
-    'ANSCHREIBEN — ТЕЗИСЫ ДЛЯ ЧЕРНОВИКА',
-    '',
-    motivation,
-    '',
-    'Это шаблонный текст, не AI-генерация. Проверьте каждое утверждение и адаптируйте документ самостоятельно.'
-  ].filter((line, index, lines) => !(line === '' && lines[index - 1] === '')).join('\n');
-  byId('cvResult').textContent = generatedCvText;
-  byId('downloadCvBtn').disabled = false;
-  setStatus(byId('cvStatus'), 'Черновик готов. Экспорт доступен только как обычный текстовый файл.');
-}
-
-function downloadCv() {
-  if (!generatedCvText) return;
-  const blob = new Blob([generatedCvText], { type: 'text/plain;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'wegnachde-entwurf.txt';
-  link.click();
-  URL.revokeObjectURL(url);
-}
-
-function calculateScenario() {
-  const ids = ['grossInput', 'deductionInput', 'rentInput', 'foodInput', 'transportInput', 'otherInput'];
-  const values = ids.map((id) => byId(id).value.trim());
-  const result = byId('calculatorResult');
-  if (values.some((value) => value === '' || !Number.isFinite(Number(value)) || Number(value) < 0)) {
-    setStatus(result, 'Заполните все поля числами не меньше 0. Процент вычетов — только ваше условное допущение.', true);
-    return;
-  }
-  const [gross, deductionPercent, rent, food, transport, other] = values.map(Number);
-  if (deductionPercent > 100) {
-    setStatus(result, 'Условный процент вычетов должен быть от 0 до 100.', true);
-    return;
-  }
-  const afterAssumedDeductions = gross * (1 - deductionPercent / 100);
-  const expenses = rent + food + transport + other;
-  const balance = afterAssumedDeductions - expenses;
-  setStatus(
-    result,
-    `Демо-сценарий в месяц\nДоход после заданных вами условных вычетов: ${afterAssumedDeductions.toFixed(2)} €\nСумма введённых расходов: ${expenses.toFixed(2)} €\nРазница: ${balance.toFixed(2)} €\n\nРасчёт — только арифметика введённых значений, не прогноз фактического дохода или расходов.`
-  );
-}
-
-function showOcrDemo() {
-  setStatus(byId('ocrStatus'), 'Демо-результат (вымышленный): «Имя документа: подтверждение образования». Выбранный файл не анализировался; OCR, извлечение данных и защищённое хранилище не подключены.');
-}
-
-function handleFiles(event) {
-  documentNames = [...documentNames, ...Array.from(event.target.files, (file) => file.name)];
-  renderDocumentNames();
-  event.target.value = '';
-}
-
-function renderDocumentNames() {
-  const list = byId('documentList');
-  list.replaceChildren();
-  documentNames.forEach((name, index) => {
-    const item = document.createElement('li');
-    const filename = document.createElement('span');
-    filename.textContent = name;
-    const remove = document.createElement('button');
-    remove.type = 'button';
-    remove.className = 'remove-file';
-    remove.textContent = 'Убрать';
-    remove.setAttribute('aria-label', `Убрать ${name} из списка`);
-    remove.addEventListener('click', () => {
-      documentNames.splice(index, 1);
-      renderDocumentNames();
+  function captureStaticLocalization() {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let node;
+    staticTextNodes = [];
+    while ((node = walker.nextNode())) {
+      const source = node.nodeValue.trim().replace(/\s+/g, " ");
+      if (source) staticTextNodes.push({ node, source });
+    }
+    staticAttributes = [];
+    document.querySelectorAll("[placeholder], [aria-label], meta[name='description']").forEach((element) => {
+      ["placeholder", "aria-label", "content"].forEach((attribute) => {
+        if (element.hasAttribute(attribute)) {
+          staticAttributes.push({
+            element,
+            attribute,
+            source: element.getAttribute(attribute).trim().replace(/\s+/g, " ")
+          });
+        }
+      });
     });
-    item.append(filename, remove);
-    list.append(item);
-  });
-}
-
-byId('saveProfileBtn').addEventListener('click', saveProfile);
-byId('generatePlanBtn').addEventListener('click', () => {
-  if (saveProfile()) {
-    renderRoadmap();
-    byId('roadmapHeading').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
-});
-goalSelect.addEventListener('change', renderRoadmap);
-byId('roleSelect').addEventListener('change', updateRole);
-byId('interviewScenario').addEventListener('change', () => {
-  currentQuestion = 0;
-  showInterviewQuestion();
-});
-byId('nextQuestionBtn').addEventListener('click', () => {
-  currentQuestion += 1;
-  showInterviewQuestion();
-});
-byId('submitAnswerBtn').addEventListener('click', () => {
-  const answerLength = byId('answerInput').value.trim().length;
-  if (!answerLength) {
-    setStatus(byId('feedbackBox'), 'Сначала напишите ответ.', true);
-  } else if (answerLength < 60) {
-    setStatus(byId('feedbackBox'), `Ответ содержит ${answerLength} символов. Для упражнения можно добавить пример. Это не проверка немецкого языка.`);
+
+  function localizeStaticContent() {
+    staticTextNodes.forEach(({ node, source }) => {
+      if (!node.isConnected) return;
+      const leading = node.nodeValue.match(/^\s*/)[0];
+      const trailing = node.nodeValue.match(/\s*$/)[0];
+      node.nodeValue = `${leading}${translateText(source)}${trailing}`;
+    });
+    staticAttributes.forEach(({ element, attribute, source }) => {
+      if (element.isConnected) element.setAttribute(attribute, translateText(source));
+    });
+    document.documentElement.lang = currentLanguage;
+    document.title = translateText("WegNachDE — учебный прототип");
+  }
+
+  function getProfile() {
+    try {
+      const saved = localStorage.getItem(PROFILE_KEY) || localStorage.getItem(LEGACY_PROFILE_KEY);
+      const profile = saved ? JSON.parse(saved) : {};
+      if (!profile || typeof profile !== "object" || Array.isArray(profile)) throw new Error("Invalid profile");
+      const legacyFields = {
+        goal: "goalSelect", language: "languageSelect", education: "educationSelect",
+        experience: "experienceSelect", field: "fieldInput", budget: "budgetInput",
+        state: "stateSelect", start: "startSelect", passport: "passportSelect",
+        application: "applicationSelect"
+      };
+      Object.entries(legacyFields).forEach(([key, field]) => {
+        if (typeof profile[field] === "string" && typeof profile[key] !== "string") profile[key] = profile[field];
+      });
+      return profile;
+    } catch {
+      $("profileStatus").textContent = translations[currentLanguage].profileError;
+      $("profileStatus").classList.add("error");
+      return {};
+    }
+  }
+
+  function setProfile(profile) {
+    try {
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+      localStorage.setItem(LEGACY_PROFILE_KEY, JSON.stringify(profile));
+      return true;
+    } catch {
+      $("profileStatus").textContent = translations[currentLanguage].profileSaveError;
+      $("profileStatus").classList.add("error");
+      return false;
+    }
+  }
+
+  function readProfileForm() {
+    return {
+      goal: $("goalSelect").value,
+      language: $("languageSelect").value,
+      education: $("educationSelect").value,
+      experience: $("experienceSelect").value,
+      field: $("fieldInput").value.trim(),
+      budget: $("budgetInput").value,
+      state: $("stateSelect").value,
+      start: $("startSelect").value,
+      passport: $("passportSelect").value,
+      application: $("applicationSelect").value
+    };
+  }
+
+  function fillProfileForm(profile) {
+    if (!profile || !Object.keys(profile).length) return;
+    Object.entries(profile).forEach(([key, value]) => {
+      const ids = {
+        goal: "goalSelect", language: "languageSelect", education: "educationSelect",
+        experience: "experienceSelect", field: "fieldInput", budget: "budgetInput",
+        state: "stateSelect", start: "startSelect", passport: "passportSelect",
+        application: "applicationSelect"
+      };
+      if (ids[key] && $(ids[key])) $(ids[key]).value = value;
+    });
+  }
+
+  function renderRoadmap(goal) {
+    const key = roadmapTemplates[goal] ? goal : "studium";
+    let saved = {};
+    try {
+      saved = JSON.parse(localStorage.getItem(ROADMAP_KEY) || localStorage.getItem(LEGACY_ROADMAP_KEY) || "{}") || {};
+    } catch {
+      $("profileStatus").textContent = translations[currentLanguage].roadmapError;
+      $("profileStatus").classList.add("error");
+    }
+    const list = $("roadmapList");
+    list.replaceChildren();
+
+    roadmapTemplates[key].forEach((item, index) => {
+      const id = `${key}-${index}`;
+      const label = document.createElement("label");
+      label.className = "task-item";
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.checked = Boolean(saved[id] || (Array.isArray(saved[key]) && saved[key][index]));
+      checkbox.setAttribute("aria-label", `${translateText("Отметить выполненным")}: ${translateText(item[0])}`);
+      const copy = document.createElement("span");
+      copy.className = "task-copy";
+      const title = document.createElement("strong");
+      title.textContent = translateText(item[0]);
+      const timing = document.createElement("span");
+      timing.className = "task-timing";
+      timing.textContent = `${translations[currentLanguage].roadmapStage}${translateText(item[1])}`;
+      copy.append(title, timing);
+      label.append(checkbox, copy);
+      checkbox.addEventListener("change", () => saveRoadmapProgress(key));
+      list.append(label);
+    });
+
+    const goalNames = { studium: "Studium", ausbildung: "Ausbildung", work: "Работа" };
+    $("goalBadge").textContent = translateText(goalNames[key]);
+    const completed = Array.from(list.querySelectorAll('input[type="checkbox"]')).filter((item) => item.checked).length;
+    const percent = list.children.length ? (completed / list.children.length) * 100 : 0;
+    $("progressBar").style.width = `${percent}%`;
+    $("roadmapSummary").textContent = `${completed} ${translations[currentLanguage].completed} ${list.children.length} ${translations[currentLanguage].done}`;
+  }
+
+  function saveRoadmapProgress(goal) {
+    const checkboxes = Array.from($("roadmapList").querySelectorAll('input[type="checkbox"]'));
+    let saved = {};
+    try {
+      saved = JSON.parse(localStorage.getItem(ROADMAP_KEY) || localStorage.getItem(LEGACY_ROADMAP_KEY) || "{}") || {};
+      saved[goal] = checkboxes.map((checkbox) => checkbox.checked);
+      checkboxes.forEach((checkbox, index) => { saved[`${goal}-${index}`] = checkbox.checked; });
+      localStorage.setItem(ROADMAP_KEY, JSON.stringify(saved));
+      localStorage.setItem(LEGACY_ROADMAP_KEY, JSON.stringify(saved));
+    } catch {
+      $("profileStatus").textContent = translations[currentLanguage].roadmapError;
+      $("profileStatus").classList.add("error");
+      return;
+    }
+    const completed = checkboxes.filter((item) => item.checked).length;
+    const percent = checkboxes.length ? (completed / checkboxes.length) * 100 : 0;
+    $("progressBar").style.width = `${percent}%`;
+    $("roadmapSummary").textContent = `${completed} ${translations[currentLanguage].completed} ${checkboxes.length} ${translations[currentLanguage].done}`;
+  }
+
+  function updateRole() {
+    const role = $("roleSelect").value;
+    const t = translations[currentLanguage];
+    $("adminPanel").hidden = role !== "admin";
+    const cvCard = $("cvHeading").closest(".card");
+    const interviewCard = $("interviewHeading").closest(".card");
+    const limited = role === "guest" || role === "basic";
+    cvCard.classList.toggle("gated", limited);
+    interviewCard.classList.toggle("gated", limited);
+    $("generateCvBtn").disabled = limited;
+    $("downloadCvBtn").disabled = limited || !cvText;
+    $("submitAnswerBtn").disabled = limited || selectedAnswer === null || quizSubmitted || quizFinished;
+    $("restartQuizBtn").disabled = limited;
+    $("nextQuestionBtn").disabled = limited || !quizSubmitted || quizFinished;
+    $("answerChoices").querySelectorAll("input").forEach((input) => {
+      input.disabled = limited || quizSubmitted || quizFinished;
+    });
+
+    if (role === "guest") $("roleStatus").textContent = t.guestRole;
+    else if (role === "basic") $("roleStatus").textContent = t.basicRole;
+    else if (role === "premium") $("roleStatus").textContent = t.premiumRole;
+    else $("roleStatus").textContent = t.adminRole;
+  }
+
+  function renderDocuments() {
+    const list = $("documentList");
+    list.replaceChildren();
+    documents.forEach((file, index) => {
+      const item = document.createElement("li");
+      const name = document.createElement("span");
+      name.textContent = file.name;
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "remove-file";
+      remove.textContent = "×";
+      remove.setAttribute("aria-label", `${translateText("Удалить")} ${file.name}`);
+      remove.addEventListener("click", () => {
+        documents.splice(index, 1);
+        renderDocuments();
+      });
+      item.append(name, remove);
+      list.append(item);
+    });
+  }
+
+  function buildCv() {
+    const name = $("nameInput").value.trim();
+    const experience = $("experienceInput").value.trim();
+    const letter = $("letterInput").value.trim();
+    if (!name || !experience) {
+      $("cvStatus").textContent = translations[currentLanguage].cvMissing;
+      $("cvStatus").classList.add("error");
+      return;
+    }
+    const goal = $("goalSelect").value;
+    const language = $("languageSelect").value;
+    const field = $("fieldInput").value.trim() || "gewünschte Position";
+    cvText = `LEBENSLAUF\n\nName: ${name}\nZiel: ${goal}\nFachrichtung: ${field}\nDeutschkenntnisse: ${language}\n\nErfahrung und Qualifikationen:\n${experience}\n\nANSCHREIBEN\n\nSehr geehrte Damen und Herren,\n\nich interessiere mich für eine Gelegenheit im Bereich ${field}. ${letter || "Meine Motivation und meine Qualifikationen möchte ich gern persönlich vorstellen."}\n\nMit freundlichen Grüßen\n${name}`;
+    $("cvResult").textContent = cvText;
+    $("cvStatus").textContent = translations[currentLanguage].cvReady;
+    $("cvStatus").classList.remove("error");
+    $("downloadCvBtn").disabled = false;
+  }
+
+  function downloadCv() {
+    if (!cvText) return;
+    const blob = new Blob([cvText], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "WegNachDE_Lebenslauf_Anschreiben.txt";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function renderQuiz() {
+    quizSubmitted = false;
+    quizFinished = false;
+    selectedAnswer = null;
+    const item = quizQuestions[quizIndex][currentLanguage];
+    $("questionBox").replaceChildren();
+    const title = document.createElement("strong");
+    title.textContent = `${quizIndex + 1}. ${item.question}`;
+    const guidance = document.createElement("span");
+    guidance.textContent = translations[currentLanguage].quizSelect;
+    $("questionBox").append(title, guidance);
+
+    const fieldset = $("answerChoices");
+    fieldset.replaceChildren();
+    item.answers.forEach((answer, index) => {
+      const label = document.createElement("label");
+      label.className = "quiz-choice";
+      const radio = document.createElement("input");
+      radio.type = "radio";
+      radio.name = "quizAnswer";
+      radio.value = String(index);
+      radio.addEventListener("change", () => {
+        selectedAnswer = index;
+        $("submitAnswerBtn").disabled = false;
+        $("feedbackBox").textContent = "";
+        $("feedbackBox").classList.remove("error");
+      });
+      const text = document.createElement("span");
+      text.textContent = answer;
+      label.append(radio, text);
+      fieldset.append(label);
+    });
+    $("submitAnswerBtn").disabled = true;
+    $("nextQuestionBtn").disabled = true;
+    $("submitAnswerBtn").textContent = translations[currentLanguage].submit;
+    $("nextQuestionBtn").textContent = translations[currentLanguage].next;
+    $("restartQuizBtn").textContent = translations[currentLanguage].restart;
+    $("quizProgress").textContent = `${translations[currentLanguage].quizProgress} ${quizIndex + 1} ${translations[currentLanguage].quizOf} ${quizQuestions.length}`;
+    $("quizScore").textContent = `${translations[currentLanguage].quizScore}: ${quizScore} / ${quizQuestions.length}`;
+    const bar = $("quizProgressBar");
+    bar.style.width = `${(quizIndex / quizQuestions.length) * 100}%`;
+    document.querySelector(".progress-track[role='progressbar']").setAttribute("aria-valuenow", String(quizIndex + 1));
+    updateRole();
+  }
+
+  function submitQuizAnswer() {
+    if (selectedAnswer === null || quizSubmitted || quizFinished) return;
+    const item = quizQuestions[quizIndex][currentLanguage];
+    quizSubmitted = true;
+    if (selectedAnswer === item.correct) {
+      quizScore += 1;
+      $("feedbackBox").textContent = `${translations[currentLanguage].quizCorrect}\n${translations[currentLanguage].quizWhy}${item.feedback}`;
+      $("feedbackBox").classList.remove("error");
+    } else {
+      $("feedbackBox").textContent = `${translations[currentLanguage].quizIncorrect}\n${translations[currentLanguage].quizBest}${item.answers[item.correct]}\n${translations[currentLanguage].quizWhy}${item.feedback}`;
+      $("feedbackBox").classList.add("error");
+    }
+    $("quizScore").textContent = `${translations[currentLanguage].quizScore}: ${quizScore} / ${quizQuestions.length}`;
+    $("submitAnswerBtn").disabled = true;
+    $("nextQuestionBtn").disabled = false;
+    $("answerChoices").querySelectorAll("input").forEach((input) => { input.disabled = true; });
+    updateRole();
+  }
+
+  function nextQuizQuestion() {
+    if (!quizSubmitted || quizFinished) return;
+    if (quizIndex < quizQuestions.length - 1) {
+      quizIndex += 1;
+      renderQuiz();
+      $("feedbackBox").textContent = "";
+      $("quizProgressBar").style.width = `${(quizIndex / quizQuestions.length) * 100}%`;
+    } else {
+      quizFinished = true;
+      $("questionBox").replaceChildren();
+      const title = document.createElement("strong");
+      title.textContent = translations[currentLanguage].quizComplete;
+      const summary = document.createElement("span");
+      summary.textContent = `${quizScore} / ${quizQuestions.length}. ${translations[currentLanguage].quizNoLanguageAssessment}`;
+      $("questionBox").append(title, summary);
+      $("answerChoices").replaceChildren();
+      $("feedbackBox").textContent = "";
+      $("feedbackBox").classList.remove("error");
+      $("quizProgress").textContent = `${translations[currentLanguage].quizProgress} ${quizQuestions.length} ${translations[currentLanguage].quizOf} ${quizQuestions.length}`;
+      $("quizProgressBar").style.width = "100%";
+      document.querySelector(".progress-track[role='progressbar']").setAttribute("aria-valuenow", String(quizQuestions.length));
+      $("nextQuestionBtn").disabled = true;
+      $("submitAnswerBtn").disabled = true;
+      updateRole();
+    }
+  }
+
+  function restartQuiz() {
+    quizIndex = 0;
+    quizScore = 0;
+    selectedAnswer = null;
+    quizSubmitted = false;
+    quizFinished = false;
+    try { localStorage.removeItem(QUIZ_KEY); } catch {}
+    renderQuiz();
+    $("feedbackBox").textContent = "";
+  }
+
+  function renderCatalog() {
+    const goal = $("catalogGoal").value;
+    const region = $("catalogRegion").value;
+    const list = $("catalogList");
+    list.replaceChildren();
+    const filtered = catalogItems.filter((item) => (goal === "all" || item.goal === goal) && (region === "all" || item.region === region));
+    if (!filtered.length) {
+      const empty = document.createElement("p");
+      empty.className = "empty-state";
+      empty.textContent = translations[currentLanguage].catalogEmpty;
+      list.append(empty);
+      return;
+    }
+    filtered.forEach((item) => {
+      const card = document.createElement("article");
+      card.className = "catalog-item";
+      const title = document.createElement("strong");
+      title.textContent = translateText(item.title);
+      const goalChip = document.createElement("span");
+      goalChip.className = "chip";
+      goalChip.textContent = translateText(item.goal);
+      const description = document.createElement("p");
+      description.textContent = `${translateText(item.region)}. ${translateText(item.description)}`;
+      card.append(title, goalChip, description);
+      list.append(card);
+    });
+  }
+
+  function calculateBudget() {
+    const ids = ["grossInput", "deductionInput", "rentInput", "foodInput", "transportInput", "otherInput"];
+    const values = ids.map((id) => $(id).value.trim() === "" ? NaN : Number($(id).value));
+    if (values.some((value) => !Number.isFinite(value) || value < 0)) {
+      $("calculatorResult").textContent = translations[currentLanguage].calcMissing;
+      $("calculatorResult").classList.add("error");
+      return;
+    }
+    const [gross, deduction, rent, food, transport, other] = values;
+    const net = gross * (1 - deduction / 100);
+    const expenses = rent + food + transport + other;
+    const balance = net - expenses;
+    const t = translations[currentLanguage];
+    $("calculatorResult").textContent =
+      `${t.calculatorIntro}${t.calculatorNet}${net.toFixed(2)} €\n${t.calculatorExpenses}${expenses.toFixed(2)} €\n${t.calculatorBalance}${balance.toFixed(2)} €${t.calculatorDisclaimer}`;
+    $("calculatorResult").classList.toggle("error", balance < 0);
+  }
+
+  function renderKnowledge() {
+    const items = [
+      ["Признание образования", "Проверяйте правила отдельно для Schule, вузов, Ausbildung и профессий."],
+      ["Финансирование", "Не путайте блокирующие счета, стипендии и банковские требования: проверяйте актуальные правила."],
+      ["Язык", "Минимальный уровень зависит от программы, профессии и выбранного работодателя."],
+      ["Документы", "Переводы и заверения могут потребоваться в конкретной форме."]
+    ];
+    const list = $("knowledgeList");
+    list.replaceChildren();
+    items.forEach(([title, text]) => {
+      const article = document.createElement("article");
+      article.className = "knowledge-item";
+      const strong = document.createElement("strong");
+      strong.textContent = translateText(title);
+      const span = document.createElement("span");
+      span.textContent = translateText(text);
+      article.append(strong, span);
+      list.append(article);
+    });
+  }
+
+  function setLanguage(language) {
+    if (!translations[language]) return;
+    currentLanguage = language;
+    if (!staticTextNodes.length) captureStaticLocalization();
+    localizeStaticContent();
+    document.documentElement.lang = language === "ru" ? "ru" : language;
+    document.querySelectorAll(".language-button").forEach((button) => {
+      const active = button.dataset.language === language;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
+    localStorage.setItem("wegnachde-language", language);
+    updateRole();
+    saveRoadmapProgress($("goalSelect").value);
+    renderQuiz();
+  }
+
+  function initialize() {
+    const profile = getProfile();
+    fillProfileForm(profile);
+    if (Object.keys(profile).length) {
+      $("profileStatus").textContent = translations[currentLanguage].profileLoaded;
+      renderRoadmap(profile.goal || "studium");
+    } else {
+      renderRoadmap("studium");
+    }
+
+    $("saveProfileBtn").addEventListener("click", () => {
+      setProfile(readProfileForm());
+      $("profileStatus").textContent = translations[currentLanguage].profileSaved;
+    });
+    $("generatePlanBtn").addEventListener("click", () => {
+      const profile = readProfileForm();
+      setProfile(profile);
+      renderRoadmap(profile.goal);
+      $("profileStatus").textContent = translations[currentLanguage].roadmapUpdated;
+    });
+
+    $("documentInput").addEventListener("change", (event) => {
+      documents = Array.from(event.target.files || []);
+      renderDocuments();
+      $("ocrStatus").textContent = `${documents.length} ${translations[currentLanguage].docsSelectedMany}.`;
+    });
+    $("ocrDemoBtn").addEventListener("click", () => {
+      $("ocrStatus").textContent = translations[currentLanguage].ocrReady;
+    });
+
+    $("generateCvBtn").addEventListener("click", buildCv);
+    $("downloadCvBtn").addEventListener("click", downloadCv);
+    $("pdfExportBtn").addEventListener("click", () => {
+      $("cvStatus").textContent = "PDF-экспорт требует серверной реализации.";
+    });
+    $("docxExportBtn").addEventListener("click", () => {
+      $("cvStatus").textContent = "DOCX-экспорт требует серверной реализации.";
+    });
+
+    $("submitAnswerBtn").addEventListener("click", submitQuizAnswer);
+    $("nextQuestionBtn").addEventListener("click", nextQuizQuestion);
+    $("restartQuizBtn").addEventListener("click", restartQuiz);
+
+    $("catalogGoal").addEventListener("change", renderCatalog);
+    $("catalogRegion").addEventListener("change", renderCatalog);
+    renderCatalog();
+    renderKnowledge();
+
+    $("calculateBtn").addEventListener("click", calculateBudget);
+    $("roleSelect").addEventListener("change", updateRole);
+    document.querySelectorAll(".language-button").forEach((button) => {
+      button.addEventListener("click", () => setLanguage(button.dataset.language));
+    });
+
+    const savedLanguage = localStorage.getItem("wegnachde-language");
+    setLanguage(translations[savedLanguage] ? savedLanguage : "ru");
+    renderQuiz();
+    updateRole();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initialize);
   } else {
-    setStatus(byId('feedbackBox'), `Ответ содержит ${answerLength} символов. Демо-отклик: попробуйте привести конкретный пример. Грамматика и содержание не анализировались.`);
+    initialize();
   }
-});
-byId('generateCvBtn').addEventListener('click', generateCv);
-byId('downloadCvBtn').addEventListener('click', downloadCv);
-byId('pdfExportBtn').addEventListener('click', () => setStatus(byId('cvStatus'), 'Экспорт PDF не реализован: потребуется серверный генератор документа.'));
-byId('docxExportBtn').addEventListener('click', () => setStatus(byId('cvStatus'), 'Экспорт DOCX не реализован: потребуется серверный генератор документа.'));
-byId('documentInput').addEventListener('change', handleFiles);
-byId('ocrDemoBtn').addEventListener('click', showOcrDemo);
-byId('catalogGoal').addEventListener('change', renderCatalog);
-byId('catalogRegion').addEventListener('change', renderCatalog);
-byId('calculateBtn').addEventListener('click', calculateScenario);
-
-loadProfile();
-renderRoadmap();
-renderKnowledge();
-renderCatalog();
-showInterviewQuestion();
-updateRole();
+})();

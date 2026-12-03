@@ -42,6 +42,36 @@ button, a, select, input, textarea { -webkit-tap-highlight-color: transparent; }
   gap: 20px;
 }
 
+.topbar-controls {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.language-control {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+}
+
+.language-button {
+  min-height: 34px;
+  min-width: 38px;
+  padding: 5px 7px;
+  border-radius: 7px;
+  color: var(--muted);
+  background: transparent;
+  font-size: 11px;
+}
+
+.language-button.is-active {
+  color: #fff;
+  background: var(--primary);
+}
+
 .brand {
   display: inline-flex;
   align-items: center;
@@ -224,6 +254,58 @@ pre.result-box { max-height: 280px; overflow: auto; font-family: Consolas, "Cour
 .question-box { display: flex; flex-direction: column; gap: 5px; padding: 13px; border: 1px solid #d5e9dd; border-radius: 11px; background: #f1f8f3; }
 .question-box strong { font-size: 15px; }
 .question-box span, .question-box small { color: var(--muted); font-size: 12px; }
+.quiz-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.quiz-progress {
+  font-weight: 700;
+}
+
+.quiz-choices {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.quiz-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 11px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-soft);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.quiz-choice:hover {
+  border-color: #b7cfc0;
+  background: #f2f7f3;
+}
+
+.quiz-choice input {
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  accent-color: var(--primary);
+}
+
+.quiz-actions {
+  margin-top: 2px;
+}
+
+.quiz-feedback {
+  min-height: 54px;
+}
 
 .catalog-item { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: center; }
 .catalog-item p { grid-column: 1 / -1; margin: 0; }
@@ -252,6 +334,9 @@ pre.result-box { max-height: 280px; overflow: auto; font-family: Consolas, "Cour
 @media (max-width: 620px) {
   .topbar, .page { width: min(100% - 24px, 520px); }
   .topbar { min-height: 70px; }
+  .topbar-controls { gap: 7px; }
+  .language-control { order: 2; }
+  .language-button { min-width: 32px; min-height: 32px; padding-inline: 5px; }
   .brand small { display: none; }
   .role-control { align-items: flex-end; flex-direction: column; gap: 3px; }
   .role-control select { max-width: 175px; min-height: 36px; padding: 6px 8px; font-size: 11px; }

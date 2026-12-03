@@ -16,14 +16,21 @@
         <span class="brand-mark" aria-hidden="true">W</span>
         <span><strong>WegNachDE</strong><small>Путь начинается с плана</small></span>
       </a>
-      <div class="role-control">
-        <label for="roleSelect">Демо-роль</label>
-        <select id="roleSelect">
-          <option value="guest">Гость</option>
-          <option value="basic">Кандидат Basic</option>
-          <option value="premium" selected>Кандидат Premium</option>
-          <option value="admin">Администратор</option>
-        </select>
+      <div class="topbar-controls">
+        <nav class="language-control" aria-label="Язык интерфейса">
+          <button type="button" class="language-button is-active" data-language="ru" aria-pressed="true">RU</button>
+          <button type="button" class="language-button" data-language="de" aria-pressed="false">DE</button>
+          <button type="button" class="language-button" data-language="en" aria-pressed="false">EN</button>
+        </nav>
+        <div class="role-control">
+          <label for="roleSelect">Демо-роль</label>
+          <select id="roleSelect">
+            <option value="guest">Гость</option>
+            <option value="basic">Кандидат Basic</option>
+            <option value="premium" selected>Кандидат Premium</option>
+            <option value="admin">Администратор</option>
+          </select>
+        </div>
       </div>
     </header>
 
@@ -167,17 +174,22 @@
             <div><span class="eyebrow">Практика</span><h2 id="interviewHeading">Интервью</h2></div>
             <span class="step-number">05</span>
           </div>
-          <p class="section-note">Текстовые демо-сценарии для Studium, Ausbildung и работы. Голос, AI, оценка грамматики и HR-обратная связь не подключены.</p>
-          <label for="interviewScenario"><span>Сценарий</span>
-            <select id="interviewScenario"><option value="studium">Поступление в вуз</option><option value="ausbildung">Собеседование Ausbildung</option><option value="work">Интервью с работодателем</option></select>
-          </label>
-          <div id="questionBox" class="question-box" aria-live="polite"></div>
-          <label for="answerInput"><span>Ваш ответ на немецком</span><textarea id="answerInput" rows="4" maxlength="3000" placeholder="Текст остаётся только на этой странице"></textarea></label>
-          <div class="button-row">
-            <button id="nextQuestionBtn" class="button secondary-btn" type="button">Следующий вопрос</button>
-            <button id="submitAnswerBtn" class="button primary-btn" type="button">Получить демо-отклик</button>
+          <p class="section-note">10 вопросов для Studium, Ausbildung и работы. Выберите лучший ответ на немецком уровня B1; перевод и объяснение помогут учиться. Оценка автоматическая, не является проверкой языка или HR-откликом.</p>
+          <div class="quiz-status">
+            <span id="quizProgress" class="quiz-progress"></span>
+            <span id="quizScore" class="chip"></span>
           </div>
-          <p id="feedbackBox" class="result-box" role="status" aria-live="polite"></p>
+          <div class="progress-track" role="progressbar" aria-label="Прогресс интервью" aria-valuemin="0" aria-valuemax="10" aria-valuenow="1">
+            <span id="quizProgressBar"></span>
+          </div>
+          <div id="questionBox" class="question-box" aria-live="polite"></div>
+          <fieldset id="answerChoices" class="quiz-choices"></fieldset>
+          <div class="button-row quiz-actions">
+            <button id="restartQuizBtn" class="button secondary-btn" type="button">Начать заново</button>
+            <button id="nextQuestionBtn" class="button secondary-btn" type="button" disabled>Следующий вопрос</button>
+            <button id="submitAnswerBtn" class="button primary-btn" type="button" disabled>Проверить ответ</button>
+          </div>
+          <p id="feedbackBox" class="result-box quiz-feedback" role="status" aria-live="polite"></p>
         </section>
 
         <section class="card" aria-labelledby="catalogHeading">
