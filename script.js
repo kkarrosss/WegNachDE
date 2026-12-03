@@ -246,6 +246,7 @@
     "Скачать .txt": [".txt herunterladen", "Download .txt"],
     "PDF: нужен backend": ["PDF: Backend erforderlich", "PDF: backend required"],
     "DOCX: нужен backend": ["DOCX: Backend erforderlich", "DOCX: backend required"],
+    "Удалить": ["Entfernen", "Remove"],
     "Черновик появится здесь после заполнения формы.": ["Der Entwurf erscheint hier, sobald du das Formular ausgefüllt hast.", "Your draft will appear here after you complete the form."],
     "Практика": ["Übung", "Practice"],
     "Интервью": ["Vorstellungsgespräch", "Interview"],
@@ -378,6 +379,7 @@
   let staticAttributes = [];
   let quizSubmitted = false;
   let quizFinished = false;
+  let calculatorHasResult = false;
 
   const roadmapTemplates = {
     studium: [
@@ -678,10 +680,28 @@
       remove.addEventListener("click", () => {
         documents.splice(index, 1);
         renderDocuments();
+        updateDocumentStatus();
       });
       item.append(name, remove);
       list.append(item);
     });
+  }
+
+  function updateDocumentStatus() {
+    $("ocrStatus").textContent = documents.length
+      ? `${documents.length} ${translations[currentLanguage].docsSelectedMany}.`
+      : translations[currentLanguage].ocrReady;
+  }
+
+  function localizeStatus(element) {
+    const text = element.textContent.trim();
+    if (!text) return;
+    for (const [key, translatedText] of Object.entries(translations[currentLanguage])) {
+      if (Object.values(translations).some((locale) => locale[key] === text)) {
+        element.textContent = translatedText;
+        return;
+      }
+    }
   }
 
   function buildCv() {
@@ -716,10 +736,30 @@
     URL.revokeObjectURL(url);
   }
 
-  function renderQuiz() {
-    quizSubmitted = false;
-    quizFinished = false;
-    selectedAnswer = null;
+  function renderQuiz(preserveState = false) {
+    if (!preserveState) {
+      quizSubmitted = false;
+      quizFinished = false;
+      selectedAnswer = null;
+    }
+
+    if (quizFinished) {
+      $("questionBox").replaceChildren();
+      const title = document.createElement("strong");
+      title.textContent = translations[currentLanguage].quizComplete;
+      const summary = document.createElement("span");
+      summary.textContent = `${quizScore} / ${quizQuestions.length}. ${translations[currentLanguage].quizNoLanguageAssessment}`;
+      $("questionBox").append(title, summary);
+      $("answerChoices").replaceChildren();
+      $("feedbackBox").textContent = "";
+      $("quizProgress").textContent = `${translations[currentLanguage].quizProgress} ${quizQuestions.length} ${translations[currentLanguage].quizOf} ${quizQuestions.length}`;
+      $("quizScore").textContent = `${translations[currentLanguage].quizScore}: ${quizScore} / ${quizQuestions.length}`;
+      $("quizProgressBar").style.width = "100%";
+      document.querySelector(".progress-track[role='progressbar']").setAttribute("aria-valuenow", String(quizQuestions.length));
+      updateRole();
+      return;
+    }
+
     const item = quizQuestions[quizIndex][currentLanguage];
     $("questionBox").replaceChildren();
     const title = document.createElement("strong");
@@ -729,7 +769,10 @@
     $("questionBox").append(title, guidance);
 
     const fieldset = $("answerChoices");
-    fieldset.replaceChildren();
+    const legend = document.createElement("legend");
+    legend.className = "sr-only";
+    legend.textContent = item.question;
+    fieldset.replaceChildren(legend);
     item.answers.forEach((answer, index) => {
       const label = document.createElement("label");
       label.className = "quiz-choice";
@@ -737,6 +780,7 @@
       radio.type = "radio";
       radio.name = "quizAnswer";
       radio.value = String(index);
+      radio.checked = selectedAnswer === index;
       radio.addEventListener("change", () => {
         selectedAnswer = index;
         $("submitAnswerBtn").disabled = false;
@@ -748,15 +792,24 @@
       label.append(radio, text);
       fieldset.append(label);
     });
-    $("submitAnswerBtn").disabled = true;
-    $("nextQuestionBtn").disabled = true;
+    $("feedbackBox").textContent = "";
+    $("feedbackBox").classList.remove("error");
+    if (quizSubmitted && selectedAnswer !== null) {
+      const submittedItem = quizQuestions[quizIndex][currentLanguage];
+      if (selectedAnswer === submittedItem.correct) {
+        $("feedbackBox").textContent = `${translations[currentLanguage].quizCorrect}\n${translations[currentLanguage].quizWhy}${submittedItem.feedback}`;
+      } else {
+        $("feedbackBox").textContent = `${translations[currentLanguage].quizIncorrect}\n${translations[currentLanguage].quizBest}${submittedItem.answers[submittedItem.correct]}\n${translations[currentLanguage].quizWhy}${submittedItem.feedback}`;
+        $("feedbackBox").classList.add("error");
+      }
+    }
     $("submitAnswerBtn").textContent = translations[currentLanguage].submit;
     $("nextQuestionBtn").textContent = translations[currentLanguage].next;
     $("restartQuizBtn").textContent = translations[currentLanguage].restart;
     $("quizProgress").textContent = `${translations[currentLanguage].quizProgress} ${quizIndex + 1} ${translations[currentLanguage].quizOf} ${quizQuestions.length}`;
     $("quizScore").textContent = `${translations[currentLanguage].quizScore}: ${quizScore} / ${quizQuestions.length}`;
     const bar = $("quizProgressBar");
-    bar.style.width = `${(quizIndex / quizQuestions.length) * 100}%`;
+    bar.style.width = `${((quizIndex + 1) / quizQuestions.length) * 100}%`;
     document.querySelector(".progress-track[role='progressbar']").setAttribute("aria-valuenow", String(quizIndex + 1));
     updateRole();
   }
@@ -785,25 +838,9 @@
     if (quizIndex < quizQuestions.length - 1) {
       quizIndex += 1;
       renderQuiz();
-      $("feedbackBox").textContent = "";
-      $("quizProgressBar").style.width = `${(quizIndex / quizQuestions.length) * 100}%`;
     } else {
       quizFinished = true;
-      $("questionBox").replaceChildren();
-      const title = document.createElement("strong");
-      title.textContent = translations[currentLanguage].quizComplete;
-      const summary = document.createElement("span");
-      summary.textContent = `${quizScore} / ${quizQuestions.length}. ${translations[currentLanguage].quizNoLanguageAssessment}`;
-      $("questionBox").append(title, summary);
-      $("answerChoices").replaceChildren();
-      $("feedbackBox").textContent = "";
-      $("feedbackBox").classList.remove("error");
-      $("quizProgress").textContent = `${translations[currentLanguage].quizProgress} ${quizQuestions.length} ${translations[currentLanguage].quizOf} ${quizQuestions.length}`;
-      $("quizProgressBar").style.width = "100%";
-      document.querySelector(".progress-track[role='progressbar']").setAttribute("aria-valuenow", String(quizQuestions.length));
-      $("nextQuestionBtn").disabled = true;
-      $("submitAnswerBtn").disabled = true;
-      updateRole();
+      renderQuiz(true);
     }
   }
 
@@ -850,11 +887,18 @@
     const ids = ["grossInput", "deductionInput", "rentInput", "foodInput", "transportInput", "otherInput"];
     const values = ids.map((id) => $(id).value.trim() === "" ? NaN : Number($(id).value));
     if (values.some((value) => !Number.isFinite(value) || value < 0)) {
-      $("calculatorResult").textContent = translations[currentLanguage].calcMissing;
+      calculatorHasResult = false;
+      $("calculatorResult").textContent = translations[currentLanguage].calcInvalid;
       $("calculatorResult").classList.add("error");
       return;
     }
     const [gross, deduction, rent, food, transport, other] = values;
+    if (deduction > 100) {
+      calculatorHasResult = false;
+      $("calculatorResult").textContent = translations[currentLanguage].calcDeductionError;
+      $("calculatorResult").classList.add("error");
+      return;
+    }
     const net = gross * (1 - deduction / 100);
     const expenses = rent + food + transport + other;
     const balance = net - expenses;
@@ -862,6 +906,7 @@
     $("calculatorResult").textContent =
       `${t.calculatorIntro}${t.calculatorNet}${net.toFixed(2)} €\n${t.calculatorExpenses}${expenses.toFixed(2)} €\n${t.calculatorBalance}${balance.toFixed(2)} €${t.calculatorDisclaimer}`;
     $("calculatorResult").classList.toggle("error", balance < 0);
+    calculatorHasResult = true;
   }
 
   function renderKnowledge() {
@@ -897,12 +942,23 @@
       button.setAttribute("aria-pressed", String(active));
     });
     localStorage.setItem("wegnachde-language", language);
+    renderRoadmap($("goalSelect").value);
+    renderCatalog();
+    renderKnowledge();
+    renderDocuments();
+    updateDocumentStatus();
+    localizeStatus($("profileStatus"));
+    localizeStatus($("cvStatus"));
+    if (calculatorHasResult) calculateBudget();
     updateRole();
     saveRoadmapProgress($("goalSelect").value);
-    renderQuiz();
+    renderQuiz(true);
   }
 
   function initialize() {
+    const savedLanguage = localStorage.getItem("wegnachde-language");
+    currentLanguage = translations[savedLanguage] ? savedLanguage : "ru";
+    captureStaticLocalization();
     const profile = getProfile();
     fillProfileForm(profile);
     if (Object.keys(profile).length) {
@@ -926,7 +982,7 @@
     $("documentInput").addEventListener("change", (event) => {
       documents = Array.from(event.target.files || []);
       renderDocuments();
-      $("ocrStatus").textContent = `${documents.length} ${translations[currentLanguage].docsSelectedMany}.`;
+      updateDocumentStatus();
     });
     $("ocrDemoBtn").addEventListener("click", () => {
       $("ocrStatus").textContent = translations[currentLanguage].ocrReady;
@@ -935,10 +991,10 @@
     $("generateCvBtn").addEventListener("click", buildCv);
     $("downloadCvBtn").addEventListener("click", downloadCv);
     $("pdfExportBtn").addEventListener("click", () => {
-      $("cvStatus").textContent = "PDF-экспорт требует серверной реализации.";
+      $("cvStatus").textContent = translations[currentLanguage].pdfUnavailable;
     });
     $("docxExportBtn").addEventListener("click", () => {
-      $("cvStatus").textContent = "DOCX-экспорт требует серверной реализации.";
+      $("cvStatus").textContent = translations[currentLanguage].docxUnavailable;
     });
 
     $("submitAnswerBtn").addEventListener("click", submitQuizAnswer);
@@ -956,8 +1012,7 @@
       button.addEventListener("click", () => setLanguage(button.dataset.language));
     });
 
-    const savedLanguage = localStorage.getItem("wegnachde-language");
-    setLanguage(translations[savedLanguage] ? savedLanguage : "ru");
+    setLanguage(currentLanguage);
     renderQuiz();
     updateRole();
   }

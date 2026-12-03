@@ -263,6 +263,18 @@ pre.result-box { max-height: 280px; overflow: auto; font-family: Consolas, "Cour
   font-size: 12px;
 }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .quiz-progress {
   font-weight: 700;
 }
@@ -295,6 +307,7 @@ pre.result-box { max-height: 280px; overflow: auto; font-family: Consolas, "Cour
 .quiz-choice input {
   width: 16px;
   height: 16px;
+  flex: 0 0 auto;
   margin: 2px 0 0;
   accent-color: var(--primary);
 }
@@ -354,6 +367,12 @@ pre.result-box { max-height: 280px; overflow: auto; font-family: Consolas, "Cour
 }
 
 @media (max-width: 390px) {
+  .topbar { flex-wrap: wrap; gap: 8px; padding: 8px 0; }
+  .topbar-controls { width: 100%; justify-content: space-between; gap: 4px; }
+  .language-control { order: 0; }
+  .language-button { min-width: 28px; }
+  .role-control { align-items: center; flex-direction: row; gap: 4px; }
+  .role-control select { width: 112px; max-width: 112px; }
   .form-grid, .filter-row { grid-template-columns: 1fr; }
   .plan-grid { grid-template-columns: 1fr; }
   .button-row { flex-direction: column; }
