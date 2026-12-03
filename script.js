@@ -7,6 +7,28 @@
   const LEGACY_ROADMAP_KEY = "wegnachde-roadmap";
 
   const $ = (id) => document.getElementById(id);
+  const rawApiBase = document.querySelector('meta[name="wegnachde-api-base"]')?.content.trim() || "";
+
+  function getApiBaseUrl(value) {
+    if (!value) return "";
+    try {
+      const url = new URL(value, window.location.href);
+      const localHttp = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+      if (
+        !["https:", "http:"].includes(url.protocol) ||
+        (url.protocol === "http:" && !localHttp) ||
+        url.username ||
+        url.password ||
+        url.search ||
+        url.hash
+      ) return null;
+      return `${url.origin}${url.pathname.replace(/\/+$/, "")}`;
+    } catch {
+      return null;
+    }
+  }
+
+  const API_BASE_URL = getApiBaseUrl(rawApiBase);
 
   const translations = {
     ru: {
@@ -29,8 +51,13 @@
       profileSaveError: "Не удалось сохранить ответы. Проверьте настройки хранилища браузера.",
       budgetError: "Бюджет должен быть числом не меньше 0.",
       roadmapError: "Не удалось сохранить прогресс Roadmap.",
-      pdfUnavailable: "Экспорт PDF не реализован: потребуется серверный генератор документа.",
-      docxUnavailable: "Экспорт DOCX не реализован: потребуется серверный генератор документа.",
+      apiNotConfigured: "Экспорт недоступен: на странице не задан адрес API. Данные не отправлялись.",
+      apiConfigInvalid: "Адрес API некорректен. Данные не отправлялись.",
+      apiPreparing: "Готовим файл…",
+      apiUnavailable: "Не удалось подключиться к API экспорта. Данные не сохранены.",
+      apiFailed: "Сервер не смог создать документ. Проверьте поля и попробуйте ещё раз.",
+      apiWrongType: "Сервер вернул файл неожиданного типа.",
+      apiReady: "Файл подготовлен и скачан.",
       quizSelect: "Выберите один ответ, чтобы продолжить.",
       quizCorrect: "Верно! Это лучший ответ.",
       quizIncorrect: "Не совсем. Посмотрите лучший ответ и объяснение.",
@@ -82,8 +109,13 @@
       profileSaveError: "Antworten konnten nicht gespeichert werden. Prüfe die Speichereinstellungen des Browsers.",
       budgetError: "Das Budget muss eine Zahl größer oder gleich 0 sein.",
       roadmapError: "Der Roadmap-Fortschritt konnte nicht gespeichert werden.",
-      pdfUnavailable: "PDF-Export ist nicht implementiert; dafür wäre ein serverseitiger Dokumentgenerator nötig.",
-      docxUnavailable: "DOCX-Export ist nicht implementiert; dafür wäre ein serverseitiger Dokumentgenerator nötig.",
+      apiNotConfigured: "Export nicht verfügbar: Für diese Seite ist keine API-Adresse konfiguriert. Es wurden keine Daten gesendet.",
+      apiConfigInvalid: "Die API-Adresse ist ungültig. Es wurden keine Daten gesendet.",
+      apiPreparing: "Datei wird erstellt…",
+      apiUnavailable: "Die Export-API ist nicht erreichbar. Es wurden keine Daten gespeichert.",
+      apiFailed: "Der Server konnte das Dokument nicht erstellen. Prüfe die Eingaben und versuche es erneut.",
+      apiWrongType: "Der Server hat einen unerwarteten Dateityp zurückgegeben.",
+      apiReady: "Datei erstellt und heruntergeladen.",
       quizSelect: "Wähle eine Antwort, um fortzufahren.",
       quizCorrect: "Richtig! Das ist die beste Antwort.",
       quizIncorrect: "Nicht ganz. Sieh dir die beste Antwort und die Erklärung an.",
@@ -135,8 +167,13 @@
       profileSaveError: "Answers could not be saved. Check your browser storage settings.",
       budgetError: "The budget must be a number greater than or equal to 0.",
       roadmapError: "Roadmap progress could not be saved.",
-      pdfUnavailable: "PDF export is not implemented; a server-side document generator would be required.",
-      docxUnavailable: "DOCX export is not implemented; a server-side document generator would be required.",
+      apiNotConfigured: "Export unavailable: no API address is configured on this page. No data was sent.",
+      apiConfigInvalid: "The API address is invalid. No data was sent.",
+      apiPreparing: "Preparing file…",
+      apiUnavailable: "The export API could not be reached. No data was stored.",
+      apiFailed: "The server could not create the document. Check the fields and try again.",
+      apiWrongType: "The server returned an unexpected file type.",
+      apiReady: "File created and downloaded.",
       quizSelect: "Choose one answer to continue.",
       quizCorrect: "Correct! This is the best answer.",
       quizIncorrect: "Not quite. Review the best answer and explanation.",
@@ -181,7 +218,7 @@
     "Кандидат Premium": ["Bewerber:in Premium", "Premium candidate"],
     "Администратор": ["Administrator:in", "Administrator"],
     "Учебная демонстрация, не сервис для подачи документов.": ["Lern-Demo, kein Dienst zur Einreichung von Unterlagen.", "Learning demo, not a document-submission service."],
-    "Сервер, подключённый AI, OCR, актуальные требования, облачная синхронизация и платежи не реализованы. Не вводите паспортные, финансовые или другие чувствительные данные.": ["Server, angebundene KI, OCR, aktuelle Anforderungen, Cloud-Synchronisierung und Zahlungen sind nicht implementiert. Gib keine Pass-, Finanz- oder anderen sensiblen Daten ein.", "A server, connected AI, OCR, current requirements, cloud sync, and payments are not implemented. Do not enter passport, financial, or other sensitive information."],
+    "На этой странице API не настроен; AI, OCR, актуальные требования, облачная синхронизация и платежи не подключены. Не вводите паспортные, финансовые или другие чувствительные данные.": ["Auf dieser Seite ist keine API konfiguriert; KI, OCR, aktuelle Anforderungen, Cloud-Synchronisierung und Zahlungen sind nicht angebunden. Gib keine Pass-, Finanz- oder anderen sensiblen Daten ein.", "No API is configured on this page; AI, OCR, current requirements, cloud sync, and payments are not connected. Do not enter passport, financial, or other sensitive information."],
     "Поступление · Ausbildung · работа": ["Studium · Ausbildung · Arbeit", "University · vocational training · work"],
     "Ваш следующий шаг в Германии — понятный план": ["Dein nächster Schritt in Deutschland — ein klarer Plan", "Your next step in Germany — a clear plan"],
     "Демо-путь от анкеты до списка задач, документов и подготовки к интервью.": ["Ein Demo-Weg vom Profil bis zu Aufgaben, Dokumenten und Interview-Vorbereitung.", "A demo journey from profile to tasks, documents, and interview practice."],
@@ -244,8 +281,8 @@
     "Почему вас интересует эта позиция": ["Warum interessiert dich diese Stelle?", "Why are you interested in this position?"],
     "Собрать черновики": ["Entwürfe erstellen", "Build drafts"],
     "Скачать .txt": [".txt herunterladen", "Download .txt"],
-    "PDF: нужен backend": ["PDF: Backend erforderlich", "PDF: backend required"],
-    "DOCX: нужен backend": ["DOCX: Backend erforderlich", "DOCX: backend required"],
+    "Скачать PDF": ["PDF herunterladen", "Download PDF"],
+    "Скачать DOCX": ["DOCX herunterladen", "Download DOCX"],
     "Удалить": ["Entfernen", "Remove"],
     "Черновик появится здесь после заполнения формы.": ["Der Entwurf erscheint hier, sobald du das Formular ausgefüllt hast.", "Your draft will appear here after you complete the form."],
     "Практика": ["Übung", "Practice"],
@@ -286,10 +323,10 @@
     "Шаблоны CV/Anschreiben и текстовая практика интервью.": ["CV-/Anschreiben-Vorlagen und schriftliche Interview-Übungen.", "CV/cover-letter templates and written interview practice."],
     "Только визуальная демонстрация": ["Nur eine visuelle Demo", "Visual demo only"],
     "Панель администратора": ["Admin-Bereich", "Admin panel"],
-    "Макет панели с вымышленными демо-значениями. Нет пользователей, backend, управления правами или реальных метрик.": ["Dashboard-Mockup mit erfundenen Demo-Werten. Es gibt keine Nutzer, kein Backend, keine Rechteverwaltung und keine echten Kennzahlen.", "Dashboard mock-up with fictional demo values. There are no users, backend, access controls, or real metrics."],
+    "Макет панели с вымышленными демо-значениями. Нет пользовательской базы, управления правами или реальных метрик.": ["Dashboard-Mockup mit erfundenen Demo-Werten. Es gibt keine Nutzerdatenbank, Rechteverwaltung oder echten Kennzahlen.", "Dashboard mock-up with fictional demo values. There is no user database, access control, or real metrics."],
     "демо-профилей": ["Demo-Profile", "demo profiles"],
     "записи каталога": ["Katalogeinträge", "catalogue entries"],
-    "серверных интеграций": ["Serverintegrationen", "server integrations"],
+    "размещённых API": ["bereitgestellte APIs", "deployed APIs"],
     "Администратор может просматривать интерфейс макета. Доступ к данным и реальные административные действия не реализованы.": ["Administratoren können das Mockup ansehen. Datenzugriff und echte Verwaltungsaktionen sind nicht implementiert.", "Administrators can view the mock-up. Data access and real administrative actions are not implemented."],
     "WegNachDE · Учебный прототип · Проверяйте официальные источники самостоятельно.": ["WegNachDE · Lernprototyp · Prüfe offizielle Quellen selbst.", "WegNachDE · Learning prototype · Check official sources yourself."],
     "Например, дизайн или инженерия": ["Zum Beispiel Design oder Ingenieurwesen", "For example, design or engineering"],
@@ -652,6 +689,8 @@
     interviewCard.classList.toggle("gated", limited);
     $("generateCvBtn").disabled = limited;
     $("downloadCvBtn").disabled = limited || !cvText;
+    $("pdfExportBtn").disabled = limited;
+    $("docxExportBtn").disabled = limited;
     $("submitAnswerBtn").disabled = limited || selectedAnswer === null || quizSubmitted || quizFinished;
     $("restartQuizBtn").disabled = limited;
     $("nextQuestionBtn").disabled = limited || !quizSubmitted || quizFinished;
@@ -704,23 +743,113 @@
     }
   }
 
+  function readCvData() {
+    return {
+      name: $("nameInput").value.trim(),
+      experience: $("experienceInput").value.trim(),
+      letter: $("letterInput").value.trim(),
+      goal: $("goalSelect").value,
+      field: $("fieldInput").value.trim() || "gewünschte Position",
+      german_level: $("languageSelect").value
+    };
+  }
+
+  function setCvStatus(message, isError = false) {
+    $("cvStatus").textContent = message;
+    $("cvStatus").classList.toggle("error", isError);
+  }
+
   function buildCv() {
-    const name = $("nameInput").value.trim();
-    const experience = $("experienceInput").value.trim();
-    const letter = $("letterInput").value.trim();
-    if (!name || !experience) {
-      $("cvStatus").textContent = translations[currentLanguage].cvMissing;
-      $("cvStatus").classList.add("error");
+    const data = readCvData();
+    if (!data.name || !data.experience) {
+      setCvStatus(translations[currentLanguage].cvMissing, true);
       return;
     }
-    const goal = $("goalSelect").value;
-    const language = $("languageSelect").value;
-    const field = $("fieldInput").value.trim() || "gewünschte Position";
-    cvText = `LEBENSLAUF\n\nName: ${name}\nZiel: ${goal}\nFachrichtung: ${field}\nDeutschkenntnisse: ${language}\n\nErfahrung und Qualifikationen:\n${experience}\n\nANSCHREIBEN\n\nSehr geehrte Damen und Herren,\n\nich interessiere mich für eine Gelegenheit im Bereich ${field}. ${letter || "Meine Motivation und meine Qualifikationen möchte ich gern persönlich vorstellen."}\n\nMit freundlichen Grüßen\n${name}`;
+    cvText = `LEBENSLAUF\n\nName: ${data.name}\nZiel: ${data.goal}\nFachrichtung: ${data.field}\nDeutschkenntnisse: ${data.german_level}\n\nErfahrung und Qualifikationen:\n${data.experience}\n\nANSCHREIBEN\n\nSehr geehrte Damen und Herren,\n\nich interessiere mich für eine Gelegenheit im Bereich ${data.field}. ${data.letter || "Meine Motivation und meine Qualifikationen möchte ich gern persönlich vorstellen."}\n\nMit freundlichen Grüßen\n${data.name}`;
     $("cvResult").textContent = cvText;
-    $("cvStatus").textContent = translations[currentLanguage].cvReady;
-    $("cvStatus").classList.remove("error");
+    setCvStatus(translations[currentLanguage].cvReady);
     $("downloadCvBtn").disabled = false;
+  }
+
+  async function exportCv(format) {
+    const settings = {
+      pdf: { mimeType: "application/pdf", extension: "pdf" },
+      docx: {
+        mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        extension: "docx"
+      }
+    }[format];
+    if (!settings) return;
+
+    const data = readCvData();
+    if (!data.name || !data.experience) {
+      setCvStatus(translations[currentLanguage].cvMissing, true);
+      return;
+    }
+    if (API_BASE_URL === null) {
+      setCvStatus(translations[currentLanguage].apiConfigInvalid, true);
+      return;
+    }
+    if (!API_BASE_URL) {
+      setCvStatus(translations[currentLanguage].apiNotConfigured, true);
+      return;
+    }
+
+    const button = $(`${format}ExportBtn`);
+    button.disabled = true;
+    setCvStatus(translations[currentLanguage].apiPreparing);
+
+    let response;
+    try {
+      response = await fetch(`${API_BASE_URL}/api/cv/export/${format}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data)
+      });
+    } catch {
+      setCvStatus(translations[currentLanguage].apiUnavailable, true);
+      button.disabled = ["guest", "basic"].includes($("roleSelect").value);
+      return;
+    }
+
+    try {
+      if (!response.ok) {
+        setCvStatus(translations[currentLanguage].apiFailed, true);
+        return;
+      }
+
+      const actualType = (response.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+      if (actualType !== settings.mimeType) {
+        setCvStatus(translations[currentLanguage].apiWrongType, true);
+        return;
+      }
+
+      const file = await response.blob();
+      if (!file.size) {
+        setCvStatus(translations[currentLanguage].apiWrongType, true);
+        return;
+      }
+
+      const disposition = response.headers.get("content-disposition") || "";
+      const candidate = disposition.match(/filename="([^"]+)"/i)?.[1] || "";
+      const filename = /^[A-Za-z0-9][A-Za-z0-9._-]{0,100}$/.test(candidate) &&
+        candidate.toLowerCase().endsWith(`.${settings.extension}`)
+        ? candidate
+        : `WegNachDE-CV.${settings.extension}`;
+      const url = URL.createObjectURL(file);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setCvStatus(translations[currentLanguage].apiReady);
+    } catch {
+      setCvStatus(translations[currentLanguage].apiWrongType, true);
+    } finally {
+      button.disabled = ["guest", "basic"].includes($("roleSelect").value);
+    }
   }
 
   function downloadCv() {
@@ -985,17 +1114,13 @@
       updateDocumentStatus();
     });
     $("ocrDemoBtn").addEventListener("click", () => {
-      $("ocrStatus").textContent = translations[currentLanguage].ocrReady;
+      $("ocrStatus").textContent = translations[currentLanguage].ocrDemo;
     });
 
     $("generateCvBtn").addEventListener("click", buildCv);
     $("downloadCvBtn").addEventListener("click", downloadCv);
-    $("pdfExportBtn").addEventListener("click", () => {
-      $("cvStatus").textContent = translations[currentLanguage].pdfUnavailable;
-    });
-    $("docxExportBtn").addEventListener("click", () => {
-      $("cvStatus").textContent = translations[currentLanguage].docxUnavailable;
-    });
+    $("pdfExportBtn").addEventListener("click", () => exportCv("pdf"));
+    $("docxExportBtn").addEventListener("click", () => exportCv("docx"));
 
     $("submitAnswerBtn").addEventListener("click", submitQuizAnswer);
     $("nextQuestionBtn").addEventListener("click", nextQuizQuestion);

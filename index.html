@@ -7,6 +7,8 @@
       name="description"
       content="Учебный прототип WegNachDE для планирования поступления и переезда в Германию."
     />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <meta name="wegnachde-api-base" content="" />
     <title>WegNachDE — учебный прототип</title>
     <link rel="stylesheet" href="styles.css" />
   </head>
@@ -37,7 +39,7 @@
     <main id="start" class="page">
       <aside class="notice" role="note">
         <strong>Учебная демонстрация, не сервис для подачи документов.</strong>
-        Сервер, подключённый AI, OCR, актуальные требования, облачная синхронизация и платежи не реализованы.
+        На этой странице API не настроен; AI, OCR, актуальные требования, облачная синхронизация и платежи не подключены.
         Не вводите паспортные, финансовые или другие чувствительные данные.
       </aside>
 
@@ -165,7 +167,7 @@
             <button id="generateCvBtn" class="button primary-btn" type="button">Собрать черновики</button>
             <button id="downloadCvBtn" class="button secondary-btn" type="button" disabled>Скачать .txt</button>
           </div>
-          <div class="export-row"><button id="pdfExportBtn" class="text-btn" type="button">PDF: нужен backend</button><button id="docxExportBtn" class="text-btn" type="button">DOCX: нужен backend</button></div>
+          <div class="export-row"><button id="pdfExportBtn" class="text-btn" type="button">Скачать PDF</button><button id="docxExportBtn" class="text-btn" type="button">Скачать DOCX</button></div>
           <pre id="cvResult" class="result-box" aria-live="polite">Черновик появится здесь после заполнения формы.</pre>
           <p id="cvStatus" class="status-message" role="status" aria-live="polite"></p>
         </section>
@@ -251,9 +253,9 @@
             <div><span class="eyebrow">Только визуальная демонстрация</span><h2 id="adminHeading">Панель администратора</h2></div>
             <span class="step-number">10</span>
           </div>
-          <p class="section-note">Макет панели с вымышленными демо-значениями. Нет пользователей, backend, управления правами или реальных метрик.</p>
+          <p class="section-note">Макет панели с вымышленными демо-значениями. Нет пользовательской базы, управления правами или реальных метрик.</p>
           <div class="admin-metrics">
-            <div><strong>12</strong><span>демо-профилей</span></div><div><strong>4</strong><span>записи каталога</span></div><div><strong>0</strong><span>серверных интеграций</span></div>
+            <div><strong>12</strong><span>демо-профилей</span></div><div><strong>4</strong><span>записи каталога</span></div><div><strong>0</strong><span>размещённых API</span></div>
           </div>
           <p class="result-box">Администратор может просматривать интерфейс макета. Доступ к данным и реальные административные действия не реализованы.</p>
         </section>
